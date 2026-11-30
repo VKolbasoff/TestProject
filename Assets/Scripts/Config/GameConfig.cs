@@ -1,100 +1,324 @@
+using System;
+using TMPro;
 using UnityEngine;
 
 namespace AstraBricks
 {
-    /// <summary>Как бита слушает палец.</summary>
+    /// <summary>How the paddle listens to the pointer.</summary>
     public enum PaddleControlMode
     {
-        /// <summary>Центр биты идёт под палец (абсолютное управление).</summary>
+        /// <summary>Paddle center follows the pointer (absolute positioning).</summary>
         Absolute = 0,
-        /// <summary>Бита сдвигается на приращение движения пальца (свайп).</summary>
+        /// <summary>Paddle moves by the pointer delta (swipe).</summary>
         Relative = 1
     }
 
+    /// <summary>Playfield size. 1 unit = 1% of the field width.</summary>
+    [Serializable]
+    public class FieldSettings
+    {
+        [Tooltip("Playfield width in units. 1 unit = 1% of the field width.")]
+        public float width = 100f;
+
+        [Tooltip("Playfield height in units.")]
+        public float height = 170f;
+
+        [Tooltip("Thickness of the walls and border colliders.")]
+        public float wallThickness = 2f;
+    }
+
+    /// <summary>Brick grid layout and scoring.</summary>
+    [Serializable]
+    public class BrickSettings
+    {
+        [Tooltip("Columns in the grid. Brick width = field width / columns.")]
+        public int columns = 10;
+
+        [Tooltip("Rows in the grid. The grid grows downwards from the top edge of the field.")]
+        public int rows = 20;
+
+        [Tooltip("Brick height in units. Width is derived from the column count.")]
+        public float height = 5f;
+
+        [Tooltip("Gap between the grid and the top edge of the field.")]
+        public float topOffset = 0f;
+
+        [Tooltip("Brick catalogue: every type with its hierarchy number, look, strength and points.")]
+        public BrickDatabase database;
+
+        [Tooltip("Wobble amplitude when a brick takes a hit, units. This is sideways movement, not scaling.")]
+        public float hitShake = 0.7f;
+
+        [Tooltip("Wobble duration after a hit that does not break the brick, seconds.")]
+        public float hitShakeDuration = 0.2f;
+
+        [Tooltip("Wobble frequency, oscillations per second.")]
+        public float hitShakeFrequency = 22f;
+
+        [Tooltip("Smallest tilt angle after a hit that does not break the brick, degrees.")]
+        public float hitTiltAngleMin = 2f;
+
+        [Tooltip("Largest tilt angle after a hit that does not break the brick, degrees. The direction is random.")]
+        public float hitTiltAngleMax = 4f;
+
+        [Range(0f, 1f)]
+        [Tooltip("Share of rows at the bottom of the grid that use steel bricks. 0 = none, 0.5 = bottom half, 1 = all steel.")]
+        public float steelBottomShare = 0.5f;
+    }
+
+    /// <summary>Paddle size, control and bounce angle.</summary>
+    [Serializable]
+    public class PaddleSettings
+    {
+        [Tooltip("Paddle width in units.")]
+        public float width = 25f;
+
+        [Tooltip("Paddle height in units.")]
+        public float height = 5f;
+
+        [Tooltip("Height of the paddle center above the bottom edge of the field.")]
+        public float heightAboveBottom = 12f;
+
+        [Tooltip("How the paddle listens to the pointer: Absolute = center under the pointer, Relative = swipe delta.")]
+        public PaddleControlMode controlMode = PaddleControlMode.Absolute;
+
+        [Tooltip("Swipe sensitivity. 1 = the paddle follows the finger one to one.")]
+        public float swipeSensitivity = 1f;
+
+        [Tooltip("Arrow keys and A/D speed in units per second.")]
+        public float keyboardSpeed = 120f;
+
+        [Tooltip("Smoothing time for catching up with the target, seconds. 0 = rigid following.")]
+        public float followTime = 0.33f;
+
+        [Tooltip("Maximum catch-up speed in Absolute mode, units per second. 0 = unlimited.")]
+        public float maxCatchUpSpeed = 300f;
+
+        [Tooltip("Maximum ball bounce angle off the paddle, degrees.")]
+        public float boundDirection = 65f;
+
+        [Tooltip("Smallest paddle sag on a ball hit, units. 1 unit = 1% of the field width.")]
+        public float hitDipMin = 0.2f;
+
+        [Tooltip("Largest paddle sag on a ball hit, units. Picked at random for every hit.")]
+        public float hitDipMax = 0.4f;
+
+        [Tooltip("Time for the paddle to spring back after the dip, seconds.")]
+        public float hitReturnTime = 0.22f;
+    }
+
+    /// <summary>Ball movement and launch rules.</summary>
+    [Serializable]
+    public class BallSettings
+    {
+        [Tooltip("Ball speed in units per second.")]
+        public float speed = 43.75f;
+
+        [Tooltip("Ball radius in units.")]
+        public float radius = 2f;
+
+        [Tooltip("Horizontal guard: above this deviation the ball is nudged upwards.")]
+        public float maxDeviation = 0.9f;
+
+        [Tooltip("Random deviation applied after a bounce.")]
+        public float randomDeviation = 0.1f;
+
+        [Tooltip("Seconds before the ball launches on its own if the player does not.")]
+        public float autoStartDelay = 3f;
+
+        [Tooltip("Launch angle spread, degrees.")]
+        public float startAngleSpread = 5f;
+
+        [Tooltip("Pause between side ray hits, frames.")]
+        public int sideRayCooldownFrames = 5;
+    }
+
+    /// <summary>How the background layers drift. Values are read every frame, so they can be tuned live in Play.</summary>
+    [Serializable]
+    public class BackgroundSettings
+    {
+        [Tooltip("Far layer drift, world units per second (nebula).")]
+        public Vector2 farSpeed = new Vector2(0.35f, 0.1f);
+
+        [Tooltip("Near layer drift, world units per second (planets).")]
+        public Vector2 nearSpeed = new Vector2(1.1f, 0.3f);
+    }
+
+    /// <summary>How the score digits chase a new value.</summary>
+    [Serializable]
+    public class ScoreRoll
+    {
+        [Tooltip("Roll the digits to the new value instead of switching instantly.")]
+        public bool enabled = true;
+
+        [Tooltip("Roll speed, points per second. Higher is snappier, lower is lazier.")]
+        public float pointsPerSecond = 220f;
+
+        [Tooltip("Minimum roll duration, seconds, so that even +10 is visible.")]
+        public float minDuration = 0.18f;
+
+        [Tooltip("Maximum roll duration, seconds, so that big gains do not drag on.")]
+        public float maxDuration = 1.1f;
+
+        [Tooltip("Show instantly when the score drops (level reset) instead of rolling down.")]
+        public bool snapOnDecrease = true;
+    }
+
+    /// <summary>How a text looks: font, size, color, outline.</summary>
+    [Serializable]
+    public class TextStyle
+    {
+        [Tooltip("Font.")]
+        public TMP_FontAsset font;
+
+        [Tooltip("Font size.")]
+        public float fontSize = 72f;
+
+        [Tooltip("Text color.")]
+        public Color color = Color.white;
+
+        [Range(0f, 1f)]
+        [Tooltip("Outline thickness. 0 = no outline.")]
+        public float outlineWidth = 0.2f;
+
+        [Tooltip("Outline color.")]
+        public Color outlineColor = Color.black;
+
+        [Range(0f, 1f)]
+        [Tooltip("Outline softness. 0 = crisp, 0.1-0.2 = soft glow.")]
+        public float outlineSoftness = 0.15f;
+
+        [Range(-1f, 1f)]
+        [Tooltip("Glyph dilation. Set it equal to the outline width so the outline goes OUTWARDS and glyphs do not get thinner.")]
+        public float faceDilate = 0.2f;
+    }
+
+    /// <summary>Camera feedback.</summary>
+    [Serializable]
+    public class CameraSettings
+    {
+        [Tooltip("Camera jolt when a debuff is caught, units.")]
+        public float debuffShakeAmount = 1.5f;
+
+        [Tooltip("Camera jolt duration when a debuff is caught, seconds.")]
+        public float debuffShakeDuration = 0.3f;
+
+        [Tooltip("Camera jolt frequency, oscillations per second.")]
+        public float debuffShakeFrequency = 35f;
+    }
+
+    /// <summary>How buffs and debuffs drop and fall.</summary>
+    [Serializable]
+    public class PickupSettings
+    {
+        [Tooltip("Pickup catalogue: every buff and debuff with its numbers and look.")]
+        public PickupDatabase database;
+
+        [Range(0f, 1f)]
+        [Tooltip("Chance that a broken brick drops a pickup. 0 = never, 1 = every brick.")]
+        public float dropChance = 0.15f;
+
+        [Tooltip("Smallest speed a token pops out with, units per second.")]
+        public float launchSpeedMin = 22f;
+
+        [Tooltip("Largest speed a token pops out with, units per second.")]
+        public float launchSpeedMax = 30f;
+
+        [Range(0f, 90f)]
+        [Tooltip("Largest deviation from straight up on launch, degrees. The direction is random.")]
+        public float launchAngle = 14f;
+
+        [Tooltip("Gravity pulling a token down, units per second squared.")]
+        public float gravity = 70f;
+
+        [Range(0f, 1f)]
+        [Tooltip("How much speed a token keeps after bouncing off a wall. 1 = no loss, 0 = stops dead.")]
+        public float wallBounce = 0.7f;
+
+        [Tooltip("Size of the falling token in units.")]
+        public float size = 6f;
+    }
+
+    /// <summary>Score presentation: rolling behaviour and text look.</summary>
+    [Serializable]
+    public class ScoreSettings
+    {
+        [Tooltip("Rolling behaviour of the score digits.")]
+        public ScoreRoll roll = new ScoreRoll();
+
+        [Tooltip("Score text look. Level, lives and screen texts will get their own style fields here later.")]
+        public TextStyle style = new TextStyle();
+    }
+
+    /// <summary>One sound: a set of clips, volume and a small random pitch so repeats do not sound identical.</summary>
+    [Serializable]
+    public class Sound
+    {
+        [Tooltip("Audio clips. With several clips one is picked at random every time, so repeats sound different.")]
+        public AudioClip[] clips = new AudioClip[0];
+
+        [Range(0f, 1f)]
+        [Tooltip("Playback volume.")]
+        public float volume = 1f;
+
+        [Range(0f, 0.5f)]
+        [Tooltip("Random pitch spread: 0 = always the same pitch, 0.1 = up to ±10%.")]
+        public float pitchRandom = 0.06f;
+    }
+
+    /// <summary>Game sounds. A new sound is one more field here plus one Play call in the code.</summary>
+    [Serializable]
+    public class SoundSettings
+    {
+        [Tooltip("Ball bounces off the paddle.")]
+        public Sound paddleHit = new Sound();
+
+        [Tooltip("Ball hits a glass brick.")]
+        public Sound brickGlassHit = new Sound();
+
+        [Tooltip("A debuff is caught by the paddle.")]
+        public Sound debuffPickup = new Sound();
+    }
+
     /// <summary>
-    /// Единая точка настройки игровых параметров: поле, бита, мяч.
-    /// Лежит в Assets/Config/GameConfig.asset, правится в инспекторе.
-    /// Значения читаются каждый кадр, поэтому в Play их можно менять на ходу.
+    /// Single source of truth for gameplay tuning: field, bricks, paddle, ball, background, score, sounds.
+    /// Lives in Assets/Config/GameConfig.asset and is edited in the inspector.
+    /// Values are read every frame, so they can be changed live in Play mode.
+    /// Sections are nested serializable classes, so the inspector shows them as foldouts.
     /// </summary>
     [CreateAssetMenu(menuName = "Astra Bricks/Game Config", fileName = "GameConfig")]
     public class GameConfig : ScriptableObject
     {
-        [Header("Поле")]
-        [Tooltip("Ширина рабочего поля в единицах. 1 единица = 1% ширины поля.")]
-        public float fieldWidth = 100f;
+        [Tooltip("Playfield size and walls.")]
+        public FieldSettings field = new FieldSettings();
 
-        [Tooltip("Высота рабочего поля в единицах.")]
-        public float fieldHeight = 170f;
+        [Tooltip("Brick grid layout and points.")]
+        public BrickSettings bricks = new BrickSettings();
 
-        [Tooltip("Толщина стен и коллайдеров границ.")]
-        public float wallThickness = 2f;
+        [Tooltip("Paddle size, control and bounce angle.")]
+        public PaddleSettings paddle = new PaddleSettings();
 
-        [Header("Кирпичи")]
-        [Tooltip("Колонок в сетке. Ширина кирпича = ширина поля / колонки.")]
-        public int brickColumns = 10;
+        [Tooltip("Ball speed, launch and bounce behaviour.")]
+        public BallSettings ball = new BallSettings();
 
-        [Tooltip("Рядов в сетке. Сетка растёт сверху вниз от верхнего края поля.")]
-        public int brickRows = 20;
+        [Tooltip("Background layer drift speeds.")]
+        public BackgroundSettings background = new BackgroundSettings();
 
-        [Tooltip("Высота кирпича в единицах. Ширина считается из числа колонок.")]
-        public float brickHeight = 5f;
+        [Tooltip("Buff and debuff drops.")]
+        public PickupSettings pickups = new PickupSettings();
 
-        [Tooltip("Отступ верхнего края сетки от верхнего края поля.")]
-        public float brickTopOffset = 0f;
+        [Tooltip("Camera feedback.")]
+        public CameraSettings camera = new CameraSettings();
 
-        [Header("Бита")]
-        [Tooltip("Ширина биты в единицах.")]
-        public float paddleWidth = 25f;
+        [Tooltip("Score rolling and text look.")]
+        public ScoreSettings score = new ScoreSettings();
 
-        [Tooltip("Высота биты в единицах.")]
-        public float paddleHeight = 5f;
-
-        [Tooltip("Высота центра биты над нижним краем поля.")]
-        public float paddleHeightAboveBottom = 12f;
-
-        [Tooltip("Как бита слушает палец: Absolute — центр биты под пальцем, Relative — свайп по приращению.")]
-        public PaddleControlMode paddleControlMode = PaddleControlMode.Absolute;
-
-        [Tooltip("Чувствительность свайпа. 1 = палец двигает биту один к одному.")]
-        public float swipeSensitivity = 1f;
-
-        [Tooltip("Скорость перемещения стрелками и A/D, единиц в секунду.")]
-        public float keyboardSpeed = 120f;
-
-        [Tooltip("Сглаживание догона цели, секунды. 0 = бита идёт за вводом жёстко.")]
-        public float paddleFollowTime = 0.33f;
-
-        [Tooltip("Максимальная скорость догона пальца в Absolute, единиц/с. 0 = без ограничения.")]
-        public float paddleMaxCatchUpSpeed = 300f;
-
-        [Tooltip("Максимальный угол отскока мяча от биты, градусы.")]
-        public float boundDirection = 65f;
-
-        [Header("Мяч")]
-        [Tooltip("Скорость мяча, единиц в секунду.")]
-        public float ballSpeed = 43.75f;
-
-        [Tooltip("Радиус мяча в единицах.")]
-        public float ballRadius = 2f;
-
-        [Tooltip("Защита от горизонтали: при большем отклонении мяч подталкивает вверх.")]
-        public float maxDeviation = 0.9f;
-
-        [Tooltip("Случайное отклонение после отскока.")]
-        public float randomDeviation = 0.1f;
-
-        [Tooltip("Через сколько секунд мяч стартует сам, если игрок не запустил.")]
-        public float autoStartDelay = 3f;
-
-        [Tooltip("Разброс угла при старте, градусы.")]
-        public float startAngleSpread = 5f;
-
-        [Tooltip("Пауза между срабатываниями боковых лучей, кадры.")]
-        public int sideRayCooldownFrames = 5;
+        [Tooltip("Game sounds.")]
+        public SoundSettings sounds = new SoundSettings();
 
         static GameConfig runtimeFallback;
 
-        /// <summary>Возвращает назначенный ассет, а если его нет — временный со значениями по умолчанию.</summary>
+        /// <summary>Returns the assigned asset, or a temporary one with default values when none is set.</summary>
         public static GameConfig Resolve(GameConfig assigned)
         {
             if (assigned != null) return assigned;

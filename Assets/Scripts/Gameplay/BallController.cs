@@ -3,19 +3,20 @@ using UnityEngine;
 namespace AstraBricks
 {
     /// <summary>
-    /// Мяч. Движение ручное, без физики: шаг за кадр, луч вперёд, два боковых луча,
-    /// отражение от нормали, от биты — угол от точки удара.
-    /// Все числовые параметры берутся из GameConfig.
+    /// Ball. Movement is manual, no physics: one step per frame, a forward ray and two side rays,
+    /// reflection off the hit normal, and for the paddle the angle comes from the hit point.
+    /// All numbers come from GameConfig.
     /// </summary>
+    [ExecuteAlways]
     public class BallController : MonoBehaviour
     {
-        [Tooltip("Ассет с параметрами игры. Если пусто — значения по умолчанию.")]
+        [Tooltip("Game parameters asset. When empty, default values are used.")]
         public GameConfig config;
 
-        [Tooltip("Бита, с которой мяч стартует и от которой отскакивает.")]
+        [Tooltip("Paddle the ball starts on and bounces off.")]
         public PaddleController paddle;
 
-        [Tooltip("Слои, с которыми считаются столкновения.")]
+        [Tooltip("Layers that count as collisions.")]
         public LayerMask collisionMask = ~0;
 
         Vector2 direction = Vector2.up;
@@ -26,23 +27,32 @@ namespace AstraBricks
 
         GameConfig Cfg => GameConfig.Resolve(config);
 
+        /// <summary>Speed multiplier from active buffs and debuffs: 1 = unchanged.</summary>
+        float SpeedMultiplier =>
+            ModifierService.Current != null ? ModifierService.Current.BallSpeedMultiplier : 1f;
+
         public bool Attached => attached;
-        public float Radius => Cfg.ballRadius;
+
+        public float Radius => Cfg.ball.radius;
 
         void Awake()
         {
-            if (paddle == null) paddle = FindFirstObjectByType<PaddleController>();
+            if (paddle == null) paddle = FindAnyObjectByType<PaddleController>();
         }
 
         void Update()
         {
             ApplyVisualSize();
 
+            // Outside Play mode only the visual size is kept in sync with GameConfig:
+            // the ball must not snap to a stale scene scale when Play stops.
+            if (!Application.isPlaying) return;
+
             if (attached)
             {
                 FollowPaddle();
                 idleTimer += Time.deltaTime;
-                if (idleTimer >= Cfg.autoStartDelay || LaunchRequested())
+                if (idleTimer >= Cfg.ball.autoStartDelay || LaunchRequested())
                 {
                     Launch();
                 }
@@ -52,7 +62,7 @@ namespace AstraBricks
             Move(Time.deltaTime);
         }
 
-        /// <summary>Спрайт масштабируется так, чтобы визуальный радиус совпал с конфигом.</summary>
+        /// <summary>The sprite is scaled so that the visual radius matches the config.</summary>
         void ApplyVisualSize()
         {
             var sr = GetComponent<SpriteRenderer>();
@@ -61,7 +71,7 @@ namespace AstraBricks
             var sprite = sr.sprite.bounds.size;
             if (sprite.x <= 0f || sprite.y <= 0f) return;
 
-            float diameter = Cfg.ballRadius * 2f;
+            float diameter = Cfg.ball.radius * 2f;
             var scale = new Vector3(diameter / sprite.x, diameter / sprite.y, 1f);
             if ((scale - lastVisualScale).sqrMagnitude > 0.000001f)
             {
@@ -89,7 +99,7 @@ namespace AstraBricks
             if (paddle == null) return;
             transform.position = new Vector3(
                 paddle.transform.position.x,
-                paddle.TopEdgeY + Cfg.ballRadius,
+                paddle.TopEdgeY + Cfg.ball.radius,
                 transform.position.z);
         }
 
@@ -98,7 +108,7 @@ namespace AstraBricks
             attached = false;
             idleTimer = 0f;
 
-            float angle = Random.Range(-Cfg.startAngleSpread, Cfg.startAngleSpread);
+            float angle = Random.Range(-Cfg.ball.startAngleSpread, Cfg.ball.startAngleSpread);
             direction = Quaternion.AngleAxis(angle, Vector3.forward) * Vector3.up;
             direction.Normalize();
         }
@@ -106,11 +116,11 @@ namespace AstraBricks
         void Move(float dt)
         {
             var cfg = Cfg;
-            float step = cfg.ballSpeed * dt;
+            float step = cfg.ball.speed * SpeedMultiplier * dt;
             if (step <= 0f) return;
 
-            float radius = cfg.ballRadius;
-            float fieldBottom = -cfg.fieldHeight * 0.5f;
+            float radius = cfg.ball.radius;
+            float fieldBottom = -cfg.field.height * 0.5f;
 
             Vector2 position = transform.position;
             Vector2 delta = direction * step;
@@ -143,7 +153,7 @@ namespace AstraBricks
             var hit = Physics2D.Raycast(position + offset, dir, length, collisionMask);
             if (hit.collider != null) return hit;
 
-            if (lastSideHitFrame + Cfg.sideRayCooldownFrames >= Time.frameCount) return default;
+            if (lastSideHitFrame + Cfg.ball.sideRayCooldownFrames >= Time.frameCount) return default;
 
             Vector2 left = position + new Vector2(-offset.y, offset.x);
             hit = Physics2D.Raycast(left, dir, length, collisionMask);
@@ -170,28 +180,33 @@ namespace AstraBricks
 
             if (bat != null)
             {
+                var sound = SoundPlayer.Current;
+                if (sound != null) sound.PlayPaddleHit();
+
+                bat.Kick();
+
                 direction = bat.GetBoundDirection(hit.point);
                 transform.position = new Vector3(
                     transform.position.x,
-                    bat.TopEdgeY + cfg.ballRadius,
+                    bat.TopEdgeY + cfg.ball.radius,
                     transform.position.z);
                 return;
             }
 
             var brick = hit.collider.GetComponent<Brick>();
-            if (brick != null) brick.Break();
+            if (brick != null) brick.Hit();
 
             direction = Vector2.Reflect(direction, hit.normal);
 
-            if (Mathf.Abs(direction.x) > cfg.maxDeviation)
+            if (Mathf.Abs(direction.x) > cfg.ball.maxDeviation)
             {
-                direction.y -= 1f - cfg.maxDeviation;
+                direction.y -= 1f - cfg.ball.maxDeviation;
                 direction.Normalize();
             }
 
             float rnd = direction.x > 0f
-                ? Random.Range(0f, cfg.randomDeviation)
-                : Random.Range(-cfg.randomDeviation, 0f);
+                ? Random.Range(0f, cfg.ball.randomDeviation)
+                : Random.Range(-cfg.ball.randomDeviation, 0f);
             direction.x += rnd;
             direction.y -= rnd;
             direction.Normalize();

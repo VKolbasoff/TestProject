@@ -4,21 +4,22 @@ using UnityEngine.InputSystem;
 namespace AstraBricks
 {
     /// <summary>
-    /// Бита. Управление пальцем/мышью (Absolute — центр под пальцем, Relative — свайп)
-    /// и стрелки на PC. Режим задаётся в GameConfig.
-    /// Размеры, скорость, сглаживание и угол отскока берутся из GameConfig;
-    /// коллайдер и дочерний спрайт каждый кадр подгоняются под конфиг.
+    /// Paddle. Pointer control (Absolute — center under the pointer, Relative — swipe)
+    /// plus arrow keys on PC; the mode is set in GameConfig.
+    /// Size, speed, smoothing and bounce angle come from GameConfig;
+    /// the collider and the child sprite are fitted to the config every frame.
     /// </summary>
+    [ExecuteAlways]
     [RequireComponent(typeof(BoxCollider2D))]
     public class PaddleController : MonoBehaviour
     {
-        [Tooltip("Ассет с параметрами игры. Если пусто — значения по умолчанию.")]
+        [Tooltip("Game parameters asset. When empty, default values are used.")]
         public GameConfig config;
 
-        [Tooltip("Камера, по которой считается перевод пикселей в единицы.")]
+        [Tooltip("Camera used to convert pixels into units.")]
         public Camera targetCamera;
 
-        [Tooltip("Дочерний объект со спрайтом биты.")]
+        [Tooltip("Child object holding the paddle sprite.")]
         public Transform visual;
 
         BoxCollider2D box;
@@ -26,15 +27,21 @@ namespace AstraBricks
         Vector2 lastPointerScreen;
         bool pointerHeld;
 
+        float dipOffset;
+        float dipAmount;
+        float dipElapsed;
+        bool dipping;
+
         GameConfig Cfg => GameConfig.Resolve(config);
 
         public float HalfWidth => box != null ? box.size.x * 0.5f : 0f;
+
         public float HalfHeight => box != null ? box.size.y * 0.5f : 0f;
 
-        /// <summary>Верхний край биты: от него мяч стартует и отскакивает.</summary>
+        /// <summary>Top edge of the paddle: the ball starts and bounces there.</summary>
         public float TopEdgeY => transform.position.y + HalfHeight;
 
-        float FieldBottom => -Cfg.fieldHeight * 0.5f;
+        float FieldBottom => -Cfg.field.height * 0.5f;
 
         void Awake()
         {
@@ -43,7 +50,7 @@ namespace AstraBricks
             if (visual == null) visual = transform.Find("Sprite");
 
             var p = transform.position;
-            transform.position = new Vector3(p.x, FieldBottom + Cfg.paddleHeightAboveBottom, p.z);
+            transform.position = new Vector3(p.x, FieldBottom + Cfg.paddle.heightAboveBottom, p.z);
             targetX = transform.position.x;
             ApplySize();
         }
@@ -55,44 +62,96 @@ namespace AstraBricks
             if (targetCamera == null) targetCamera = Camera.main;
 
             ApplySize();
+
+            // Springiness is a Play-time feel only; in the editor the paddle sits at its rest height.
+            if (Application.isPlaying) UpdateDip(dt);
+
             PlaceAtHeight();
 
+            // Outside Play mode only the look matters: the paddle in the editor must show the size
+            // and height from GameConfig, otherwise it snaps to a stale scene scale when Play stops.
+            if (!Application.isPlaying) return;
+
             float axis = ReadKeyboardAxis();
-            if (!Mathf.Approximately(axis, 0f)) targetX += axis * cfg.keyboardSpeed * dt;
+            if (!Mathf.Approximately(axis, 0f)) targetX += axis * cfg.paddle.keyboardSpeed * dt;
 
             ReadPointer();
 
-            float limit = Mathf.Max(0f, cfg.fieldWidth * 0.5f - HalfWidth);
+            float limit = Mathf.Max(0f, cfg.field.width * 0.5f - HalfWidth);
             targetX = Mathf.Clamp(targetX, -limit, limit);
 
             float x = transform.position.x;
             float step = targetX - x;
-            if (cfg.paddleFollowTime > 0.0001f)
-                step *= 1f - Mathf.Exp(-dt / cfg.paddleFollowTime);
-            if (cfg.paddleControlMode == PaddleControlMode.Absolute && cfg.paddleMaxCatchUpSpeed > 0.0001f)
-                step = Mathf.Clamp(step, -cfg.paddleMaxCatchUpSpeed * dt, cfg.paddleMaxCatchUpSpeed * dt);
+            if (cfg.paddle.followTime > 0.0001f)
+                step *= 1f - Mathf.Exp(-dt / cfg.paddle.followTime);
+            if (cfg.paddle.controlMode == PaddleControlMode.Absolute && cfg.paddle.maxCatchUpSpeed > 0.0001f)
+                step = Mathf.Clamp(step, -cfg.paddle.maxCatchUpSpeed * dt, cfg.paddle.maxCatchUpSpeed * dt);
             x += step;
 
             var p = transform.position;
             transform.position = new Vector3(x, p.y, p.z);
         }
 
+        /// <summary>Width multiplier from active buffs and debuffs: 1 = unchanged.</summary>
+        float WidthMultiplier =>
+            ModifierService.Current != null ? ModifierService.Current.PaddleWidthMultiplier : 1f;
+
         void PlaceAtHeight()
         {
-            float y = FieldBottom + Cfg.paddleHeightAboveBottom;
+            float y = FieldBottom + Cfg.paddle.heightAboveBottom + dipOffset;
             var p = transform.position;
             if (!Mathf.Approximately(p.y, y)) transform.position = new Vector3(p.x, y, p.z);
         }
 
-        /// <summary>Подгоняет коллайдер и спрайт под paddleWidth/paddleHeight из конфига.</summary>
+        /// <summary>
+        /// Ball hit: the paddle sags at once and springs back smoothly.
+        /// The dip depth is picked at random inside the configured range, so hits do not feel cloned.
+        /// </summary>
+        public void Kick()
+        {
+            dipAmount = DipInUnits();
+            dipOffset = -dipAmount;
+            dipElapsed = 0f;
+            dipping = true;
+        }
+        void UpdateDip(float dt)
+        {
+            if (!dipping) return;
+
+            var cfg = Cfg;
+            dipElapsed += dt;
+            float t = Mathf.Clamp01(dipElapsed / Mathf.Max(0.01f, cfg.paddle.hitReturnTime));
+
+            // Ease-out: the return starts fast and settles gently.
+            float eased = 1f - (1f - t) * (1f - t);
+            dipOffset = -dipAmount * (1f - eased);
+
+            if (t >= 1f)
+            {
+                dipOffset = 0f;
+                dipping = false;
+            }
+        }
+
+        /// <summary>Random dip depth of one hit, in world units straight from the config.</summary>
+        float DipInUnits()
+        {
+            var cfg = Cfg;
+            float min = Mathf.Max(0f, cfg.paddle.hitDipMin);
+            float max = Mathf.Max(min, cfg.paddle.hitDipMax);
+            return Random.Range(min, max);
+        }
+
+        /// <summary>Fits the collider and the sprite to paddle width/height from the config.</summary>
         public void ApplySize()
         {
             var cfg = Cfg;
+            float width = cfg.paddle.width * WidthMultiplier;
 
             if (box == null) box = GetComponent<BoxCollider2D>();
             if (box != null)
             {
-                var size = new Vector2(cfg.paddleWidth, cfg.paddleHeight);
+                var size = new Vector2(width, cfg.paddle.height);
                 if (box.size != size) box.size = size;
             }
 
@@ -100,13 +159,27 @@ namespace AstraBricks
             var sr = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
             if (sr == null || sr.sprite == null) return;
 
+            var target = new Vector2(width, cfg.paddle.height);
+
+            if (sr.drawMode == SpriteDrawMode.Sliced || sr.drawMode == SpriteDrawMode.Tiled)
+            {
+                // 9-slice: the end caps keep their pixel size, only the middle stretches.
+                if (sr.size != target) sr.size = target;
+                if (visual.localScale != Vector3.one) visual.localScale = Vector3.one;
+                return;
+            }
+
             var spriteSize = sr.sprite.bounds.size;
             if (spriteSize.x <= 0f || spriteSize.y <= 0f) return;
 
-            visual.localScale = new Vector3(
-                cfg.paddleWidth / spriteSize.x,
-                cfg.paddleHeight / spriteSize.y,
+            var scale = new Vector3(
+                target.x / spriteSize.x,
+                target.y / spriteSize.y,
                 1f);
+
+            // Only touch the transform when the value really changes, so an edit-mode preview
+            // does not keep the scene dirty.
+            if (visual.localScale != scale) visual.localScale = scale;
         }
 
         float ReadKeyboardAxis()
@@ -147,7 +220,7 @@ namespace AstraBricks
                 return;
             }
 
-            if (Cfg.paddleControlMode == PaddleControlMode.Absolute)
+            if (Cfg.paddle.controlMode == PaddleControlMode.Absolute)
             {
                 targetX = PointerWorldX(pointer);
                 pointerHeld = true;
@@ -162,30 +235,30 @@ namespace AstraBricks
                 return;
             }
 
-            targetX += (pointer.x - lastPointerScreen.x) * WorldPerPixel() * Cfg.swipeSensitivity;
+            targetX += (pointer.x - lastPointerScreen.x) * WorldPerPixel() * Cfg.paddle.swipeSensitivity;
             lastPointerScreen = pointer;
         }
 
-        /// <summary>Сколько мировых единиц приходится на один пиксель экрана по X.</summary>
+        /// <summary>How many world units one screen pixel covers along X.</summary>
         float WorldPerPixel()
         {
             if (targetCamera == null || Screen.width <= 0) return 0f;
             return 2f * targetCamera.orthographicSize * targetCamera.aspect / Screen.width;
         }
 
-        /// <summary>Мировая X-координата точки экрана.</summary>
+        /// <summary>World X coordinate of a screen point.</summary>
         float PointerWorldX(Vector2 screenPoint)
         {
             if (targetCamera == null) return 0f;
             return targetCamera.ScreenToWorldPoint(new Vector3(screenPoint.x, screenPoint.y, 0f)).x;
         }
 
-        /// <summary>Направление отскока от точки удара: от -boundDirection до +boundDirection.</summary>
+        /// <summary>Bounce direction from the hit point: from -boundDirection to +boundDirection.</summary>
         public Vector2 GetBoundDirection(Vector2 point)
         {
             float half = Mathf.Max(0.0001f, HalfWidth);
             float offset = Mathf.Clamp((point.x - transform.position.x) / half, -1f, 1f);
-            float angle = Cfg.boundDirection * offset * Mathf.Deg2Rad;
+            float angle = Cfg.paddle.boundDirection * offset * Mathf.Deg2Rad;
             return new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)).normalized;
         }
     }

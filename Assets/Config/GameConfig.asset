@@ -12,26 +12,93 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: afec15fc8ee9cd641915f0dc5fafb275, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.GameConfig
-  fieldWidth: 100
-  fieldHeight: 170
-  wallThickness: 2
-  brickColumns: 10
-  brickRows: 15
-  brickHeight: 5
-  brickTopOffset: 10
-  paddleWidth: 25
-  paddleHeight: 5
-  paddleHeightAboveBottom: 12
-  paddleControlMode: 0
-  swipeSensitivity: 30
-  keyboardSpeed: 120
-  paddleFollowTime: 0.05
-  paddleMaxCatchUpSpeed: 300
-  boundDirection: 65
-  ballSpeed: 80
-  ballRadius: 2
-  maxDeviation: 0.9
-  randomDeviation: 0.1
-  autoStartDelay: 3
-  startAngleSpread: 5
-  sideRayCooldownFrames: 5
+  field:
+    width: 100
+    height: 170
+    wallThickness: 2
+  bricks:
+    columns: 10
+    rows: 15
+    height: 5
+    topOffset: 10
+    database: {fileID: 11400000, guid: 7b3d1e4c9a2f48d6be51c0f83a7d29e4, type: 2}
+    hitShake: 0.7
+    hitShakeDuration: 0.2
+    hitShakeFrequency: 22
+    hitTiltAngleMin: 2
+    hitTiltAngleMax: 4
+    steelBottomShare: 0.5
+  paddle:
+    width: 25
+    height: 5
+    heightAboveBottom: 12
+    controlMode: 0
+    swipeSensitivity: 30
+    keyboardSpeed: 120
+    followTime: 0.05
+    maxCatchUpSpeed: 300
+    boundDirection: 65
+    hitDipMin: 0.2
+    hitDipMax: 0.4
+    hitReturnTime: 0.22
+  ball:
+    speed: 80
+    radius: 2.5
+    maxDeviation: 0.9
+    randomDeviation: 0.1
+    autoStartDelay: 3
+    startAngleSpread: 5
+    sideRayCooldownFrames: 5
+  background:
+    farSpeed: {x: 0.1, y: -0.3}
+    nearSpeed: {x: 0.3, y: 0.1}
+  score:
+    roll:
+      enabled: 1
+      pointsPerSecond: 220
+      minDuration: 0.18
+      maxDuration: 1.1
+      snapOnDecrease: 1
+    style:
+      font: {fileID: 11400000, guid: 15512fc43ab0a6a4097e12592e75aa43, type: 2}
+      fontSize: 50
+      color: {r: 0, g: 0.81960785, b: 1, a: 1}
+      outlineWidth: 0.427
+      outlineColor: {r: 0.03163936, g: 0.062425304, b: 0.745283, a: 1}
+      outlineSoftness: 0.389
+      faceDilate: 0.17
+  sounds:
+    paddleHit:
+      clips:
+      - {fileID: 8300000, guid: d9366021f605c064c978c4118855b403, type: 3}
+      volume: 1
+      pitchRandom: 0.06
+    brickGlassHit:
+      clips:
+      - {fileID: 8300000, guid: 7c27ac3851df9dd479f43bcd6ca16ec8, type: 3}
+      - {fileID: 8300000, guid: 4d0536258c8b36e4ba88067456f4139d, type: 3}
+      - {fileID: 8300000, guid: 99315a49c9cc2fd43aaabc493d357154, type: 3}
+      - {fileID: 8300000, guid: e2c0abfd4c64b7a4e91cf8862fd32047, type: 3}
+      - {fileID: 8300000, guid: 30383064660346941bee226ea57f19f3, type: 3}
+      - {fileID: 8300000, guid: 9c23190b089757946a22a57440544ef0, type: 3}
+      - {fileID: 8300000, guid: c395ecee5caedf54a8401236181d61ff, type: 3}
+      volume: 0.85
+      pitchRandom: 0.03
+    debuffPickup:
+      clips:
+      - {fileID: 8300000, guid: a850ff2baec8a3f48a964ed6cddcb8fb, type: 3}
+      volume: 0.9
+      pitchRandom: 0.03
+  pickups:
+    database: {fileID: 11400000, guid: c41a7e2d5b6f4a3e9d8c2b1f0a5e7d63, type: 2}
+    dropChance: 0.5
+    launchSpeedMin: 22
+    launchSpeedMax: 30
+    launchAngle: 14
+    gravity: 70
+    wallBounce: 0.7
+    size: 6
+  camera:
+    debuffShakeAmount: 1.5
+    debuffShakeDuration: 0.3
+    debuffShakeFrequency: 35

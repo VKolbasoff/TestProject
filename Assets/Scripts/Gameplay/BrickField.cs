@@ -4,28 +4,27 @@ using UnityEngine;
 namespace AstraBricks
 {
     /// <summary>
-    /// Раскладка кирпичей: сетка brickColumns x brickRows из GameConfig,
-    /// кирпич занимает всю клетку, тип чередуется по ряду (ряд 1-го, ряд 2-го и т.д.).
-    /// Кирпичи пока заглушки — спрайт и коллайдер, без разрушения и очков.
+    /// Brick layout: a brickColumns x brickRows grid from GameConfig,
+    /// each brick fills its whole cell, rows cycle through the brick sprite list (row 1 is type 1, row 2 is type 2, ...).
     /// </summary>
     public class BrickField : MonoBehaviour
     {
-        [Tooltip("Ассет с параметрами игры. Если пусто — значения по умолчанию.")]
+        [Tooltip("Game parameters asset. When empty, default values are used.")]
         public GameConfig config;
 
-        [Tooltip("Спрайт кирпича 1-го типа.")]
-        public Sprite brickType1;
-
-        [Tooltip("Спрайт кирпича 2-го типа.")]
-        public Sprite brickType2;
-
-        [Tooltip("Родитель для кирпичей. Если пусто — этот объект.")]
+        [Tooltip("Parent for the bricks. Empty = this object.")]
         public Transform parent;
+
+        [Tooltip("Where points for broken bricks go.")]
+        public ScoreTracker score;
 
         readonly List<GameObject> bricks = new List<GameObject>();
         int signature = int.MinValue;
 
         GameConfig Cfg => GameConfig.Resolve(config);
+
+        /// <summary>Brick tuning from the config, shared with the bricks this field spawns.</summary>
+        public BrickSettings Bricks => Cfg.bricks;
 
         void Awake()
         {
@@ -38,19 +37,41 @@ namespace AstraBricks
             if (s != signature) Rebuild(s);
         }
 
-        /// <summary>Отпечаток настроек раскладки: меняется — перестраиваем сетку.</summary>
+        /// <summary>Layout settings fingerprint: when it changes, the grid is rebuilt.</summary>
         int Signature()
         {
             var cfg = Cfg;
             unchecked
             {
                 int h = 17;
-                h = h * 31 + cfg.brickColumns;
-                h = h * 31 + cfg.brickRows;
-                h = h * 31 + Mathf.RoundToInt(cfg.fieldWidth * 100f);
-                h = h * 31 + Mathf.RoundToInt(cfg.fieldHeight * 100f);
-                h = h * 31 + Mathf.RoundToInt(cfg.brickHeight * 100f);
-                h = h * 31 + Mathf.RoundToInt(cfg.brickTopOffset * 100f);
+                h = h * 31 + cfg.bricks.columns;
+                h = h * 31 + cfg.bricks.rows;
+                h = h * 31 + Mathf.RoundToInt(cfg.field.width * 100f);
+                h = h * 31 + Mathf.RoundToInt(cfg.field.height * 100f);
+                h = h * 31 + Mathf.RoundToInt(cfg.bricks.height * 100f);
+                h = h * 31 + Mathf.RoundToInt(cfg.bricks.topOffset * 100f);
+                h = h * 31 + Mathf.RoundToInt(cfg.bricks.steelBottomShare * 100f);
+                h = h * 31 + HashTypes(cfg.bricks.database);
+                return h;
+            }
+        }
+
+        /// <summary>Catalogue fingerprint: the grid is rebuilt when types, hits or points change.</summary>
+        static int HashTypes(BrickDatabase database)
+        {
+            if (database == null || database.types == null) return 0;
+
+            unchecked
+            {
+                int h = database.types.Length;
+                for (int i = 0; i < database.types.Length; i++)
+                {
+                    var t = database.types[i];
+                    if (t == null) continue;
+                    h = h * 31 + t.number;
+                    h = h * 31 + t.hits;
+                    h = h * 31 + t.points;
+                }
                 return h;
             }
         }
@@ -66,26 +87,63 @@ namespace AstraBricks
             Clear();
 
             var cfg = Cfg;
-            int cols = Mathf.Max(1, cfg.brickColumns);
-            int rows = Mathf.Max(1, cfg.brickRows);
-            float brickW = cfg.fieldWidth / cols;
-            float brickH = cfg.brickHeight;
-            float left = -cfg.fieldWidth * 0.5f;
-            float top = cfg.fieldHeight * 0.5f - cfg.brickTopOffset;
+            int cols = Mathf.Max(1, cfg.bricks.columns);
+            int rows = Mathf.Max(1, cfg.bricks.rows);
+            float brickW = cfg.field.width / cols;
+            float brickH = cfg.bricks.height;
+            float left = -cfg.field.width * 0.5f;
+            float top = cfg.field.height * 0.5f - cfg.bricks.topOffset;
             var root = parent != null ? parent : transform;
             var size = new Vector2(brickW, brickH);
+            var types = cfg.bricks.database != null ? cfg.bricks.database.Ordered() : new BrickType[0];
+            var glass = TypesByMaterial(types, BrickMaterial.Glass);
+            var steel = TypesByMaterial(types, BrickMaterial.Steel);
+            int steelRows = Mathf.RoundToInt(rows * Mathf.Clamp01(cfg.bricks.steelBottomShare));
 
             for (int row = 0; row < rows; row++)
             {
+                var type = TypeForRow(row, rows, steelRows, types, glass, steel);
+
                 for (int col = 0; col < cols; col++)
                 {
-                    bool first = (row & 1) == 0;
                     float x = left + (col + 0.5f) * brickW;
                     float y = top - (row + 0.5f) * brickH;
-                    bricks.Add(CreateBrick(root, col, row, first ? 1 : 2, first ? brickType1 : brickType2,
-                        new Vector3(x, y, 0f), size));
+                    bricks.Add(CreateBrick(root, col, row, type, new Vector3(x, y, 0f), size));
                 }
             }
+        }
+
+        /// <summary>
+        /// Brick type for a row: the bottom part of the grid is steel, the top part is glass,
+        /// and each part cycles through its own types in hierarchy order.
+        /// </summary>
+        static BrickType TypeForRow(int row, int rows, int steelRows, BrickType[] all, BrickType[] glass, BrickType[] steel)
+        {
+            bool bottom = row >= rows - steelRows;
+
+            var list = bottom ? steel : glass;
+            if (list == null || list.Length == 0) list = all;
+            if (list == null || list.Length == 0) return null;
+
+            int index = bottom ? row - (rows - steelRows) : row;
+            return list[index % list.Length];
+        }
+
+        /// <summary>Types of one material, in hierarchy order. Empty when the catalogue has none.</summary>
+        static BrickType[] TypesByMaterial(BrickType[] types, BrickMaterial material)
+        {
+            if (types == null || types.Length == 0) return new BrickType[0];
+
+            int count = 0;
+            for (int i = 0; i < types.Length; i++)
+                if (types[i] != null && types[i].material == material) count++;
+
+            var result = new BrickType[count];
+            int n = 0;
+            for (int i = 0; i < types.Length; i++)
+                if (types[i] != null && types[i].material == material) result[n++] = types[i];
+
+            return result;
         }
 
         void Clear()
@@ -100,24 +158,26 @@ namespace AstraBricks
             bricks.Clear();
         }
 
-        GameObject CreateBrick(Transform root, int col, int row, int type, Sprite sprite, Vector3 position, Vector2 size)
+        GameObject CreateBrick(Transform root, int col, int row, BrickType type, Vector3 position, Vector2 size)
         {
-            var go = new GameObject($"Brick_{type}_{col}_{row}");
+            var sprite = type != null ? type.sprite : null;
+            int number = type != null ? type.number : 0;
+
+            var go = new GameObject($"Brick_{number}_{col}_{row}");
             go.transform.SetParent(root, false);
             go.transform.localPosition = position;
 
-            var scale = SpriteScale(sprite, size);
-            go.transform.localScale = scale;
+            // The sprite lives on a child so that wobbling and tilting never move the collider:
+            // the brick stays axis-aligned and the cell stays exactly size.
+            var visual = new GameObject("Sprite");
+            visual.transform.SetParent(go.transform, false);
+            visual.transform.localScale = SpriteScale(sprite, size);
 
-            var sr = go.AddComponent<SpriteRenderer>();
+            var sr = visual.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
 
-            // Коллайдер живёт в локальных единицах, а объект масштабирован под клетку,
-            // поэтому делим размер клетки на масштаб — в мире получится ровно size.
             var box = go.AddComponent<BoxCollider2D>();
-            box.size = new Vector2(
-                size.x / Mathf.Max(0.0001f, scale.x),
-                size.y / Mathf.Max(0.0001f, scale.y));
+            box.size = size;
 
             var brick = go.AddComponent<Brick>();
             brick.Init(this, type);
@@ -125,14 +185,49 @@ namespace AstraBricks
             return go;
         }
 
-        /// <summary>Убирает разбитый кирпич из списка раскладки.</summary>
-        public void Remove(Brick brick)
+        /// <summary>Broken brick: drop it from the list, award points and maybe drop a pickup.</summary>
+        public void NotifyBroken(Brick brick, int points)
         {
             if (brick == null) return;
+
             bricks.Remove(brick.gameObject);
+            if (score != null) score.Add(points);
+            TryDropPickup(brick.transform.position);
         }
 
-        /// <summary>Масштаб, при котором спрайт ровно совпадает с клеткой.</summary>
+        /// <summary>Rolls the drop chance and spawns a falling pickup where the brick stood.</summary>
+        void TryDropPickup(Vector3 position)
+        {
+            var cfg = Cfg;
+            var database = cfg.pickups.database;
+            if (database == null || database.Count == 0) return;
+            if (Random.value > cfg.pickups.dropChance) return;
+
+            var definition = database.RandomPickup();
+            if (definition == null) return;
+
+            SpawnPickup(definition, position);
+        }
+
+        /// <summary>Creates a falling pickup token at the given position.</summary>
+        public Pickup SpawnPickup(PickupDefinition definition, Vector3 position)
+        {
+            if (definition == null) return null;
+
+            var cfg = Cfg;
+            var go = new GameObject($"Pickup_{definition.number}");
+            go.transform.SetParent(transform.parent != null ? transform.parent : transform, false);
+            go.transform.position = position;
+
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = 50;
+
+            var pickup = go.AddComponent<Pickup>();
+            pickup.Init(definition, cfg, FindAnyObjectByType<PaddleController>(), cfg.pickups.size);
+            return pickup;
+        }
+
+        /// <summary>Scale that makes the sprite match the cell exactly.</summary>
         static Vector3 SpriteScale(Sprite sprite, Vector2 size)
         {
             if (sprite == null) return Vector3.one;

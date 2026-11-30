@@ -3,20 +3,20 @@ using UnityEngine;
 namespace AstraBricks
 {
     /// <summary>
-    /// Расставляет стены по границам поля из GameConfig. Одно место правды для размеров поля.
+    /// Places the walls on the field borders from GameConfig. Single source of truth for field size.
     /// </summary>
     public class FieldBounds : MonoBehaviour
     {
-        [Tooltip("Ассет с параметрами игры.")]
+        [Tooltip("Game parameters asset.")]
         public GameConfig config;
 
-        [Tooltip("Левая стена.")]
+        [Tooltip("Left wall.")]
         public Transform left;
 
-        [Tooltip("Правая стена.")]
+        [Tooltip("Right wall.")]
         public Transform right;
 
-        [Tooltip("Верхняя стена.")]
+        [Tooltip("Top wall.")]
         public Transform top;
 
         GameConfig Cfg => GameConfig.Resolve(config);
@@ -34,13 +34,16 @@ namespace AstraBricks
         public void Apply()
         {
             var cfg = Cfg;
-            float halfW = cfg.fieldWidth * 0.5f;
-            float topY = cfg.fieldHeight * 0.5f;
-            float t = cfg.wallThickness;
+            float width = cfg.field.width;
+            float height = cfg.field.height;
+            float t = cfg.field.wallThickness;
 
-            Place(left, new Vector3(-halfW - t * 0.5f, 0f, 0f), new Vector2(t, cfg.fieldHeight + t * 2f));
-            Place(right, new Vector3(halfW + t * 0.5f, 0f, 0f), new Vector2(t, cfg.fieldHeight + t * 2f));
-            Place(top, new Vector3(0f, topY + t * 0.5f, 0f), new Vector2(cfg.fieldWidth + t * 2f, t));
+            float halfW = width * 0.5f;
+            float topY = height * 0.5f;
+
+            Place(left, new Vector3(-halfW - t * 0.5f, 0f, 0f), new Vector2(t, height + t * 2f));
+            Place(right, new Vector3(halfW + t * 0.5f, 0f, 0f), new Vector2(t, height + t * 2f));
+            Place(top, new Vector3(0f, topY + t * 0.5f, 0f), new Vector2(width + t * 2f, t));
         }
 
         static void Place(Transform target, Vector3 position, Vector2 size)

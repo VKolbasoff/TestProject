@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15c9248f0bbc22245bc6154376ea81a6, type: 3}
+  m_Name: BrickDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.BrickDatabase
+  types:
+  - number: 1
+    material: 0
+    color: 0
+    sprite: {fileID: 1665465990092539576, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 1
+    breakShakeDuration: 0.04
+    points: 10
+  - number: 2
+    material: 0
+    color: 1
+    sprite: {fileID: -7592011161692912257, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 1
+    breakShakeDuration: 0.06
+    points: 10
+  - number: 3
+    material: 0
+    color: 2
+    sprite: {fileID: -2331487442121180708, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 1
+    breakShakeDuration: 0.08
+    points: 10
+  - number: 4
+    material: 0
+    color: 3
+    sprite: {fileID: 9066474915820893219, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 1
+    breakShakeDuration: 0.10
+    points: 10
+  - number: 5
+    material: 0
+    color: 4
+    sprite: {fileID: 3277390923228271157, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 1
+    breakShakeDuration: 0.12
+    points: 10
+  - number: 6
+    material: 1
+    color: 0
+    sprite: {fileID: -7822476002750848058, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 2
+    breakShakeDuration: 0.12
+    points: 15
+  - number: 7
+    material: 1
+    color: 1
+    sprite: {fileID: -1746070216214848623, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 2
+    breakShakeDuration: 0.12
+    points: 15
+  - number: 8
+    material: 1
+    color: 2
+    sprite: {fileID: 4429004797441216711, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 2
+    breakShakeDuration: 0.12
+    points: 15
+  - number: 9
+    material: 1
+    color: 3
+    sprite: {fileID: -3200164634559815099, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 2
+    breakShakeDuration: 0.12
+    points: 15
+  - number: 10
+    material: 1
+    color: 4
+    sprite: {fileID: -5465627714812437220, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 2
+    breakShakeDuration: 0.12
+    points: 15
