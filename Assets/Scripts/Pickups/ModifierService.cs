@@ -20,11 +20,25 @@ namespace AstraBricks
         readonly List<ActiveModifier> active = new List<ActiveModifier>();
 
         /// <summary>Service in the scene, or null when the scene has none.</summary>
-        public static ModifierService Current => current;
+        public static ModifierService Current
+        {
+            get
+            {
+                // A static reference can survive as a destroyed object after a domain reload,
+                // so it is re-found when needed instead of staying dead for the whole session.
+                if (current == null) current = FindAnyObjectByType<ModifierService>();
+                return current;
+            }
+        }
 
         void Awake()
         {
-            if (current == null) current = this;
+            current = this;
+        }
+
+        void OnEnable()
+        {
+            current = this;
         }
 
         void OnDestroy()
@@ -69,6 +83,37 @@ namespace AstraBricks
 
         /// <summary>Combined multiplier for the ball speed: 1 = unchanged.</summary>
         public float BallSpeedMultiplier => Product(PickupTarget.BallSpeed);
+
+        /// <summary>
+        /// Fill 0..1 of the bar of the given sign: taken from the effect that expires last,
+        /// so a running buff and a running debuff each show their own timer.
+        /// Effects with no duration never expire and get no bar.
+        /// </summary>
+        public bool TryGetFill(bool debuff, out float fill)
+        {
+            fill = 0f;
+
+            float bestRemaining = -1f;
+            float bestDuration = 1f;
+
+            for (int i = 0; i < active.Count; i++)
+            {
+                var mod = active[i];
+                var definition = mod.definition;
+                if (definition == null || definition.isDebuff != debuff || definition.duration <= 0f) continue;
+
+                if (mod.remaining > bestRemaining)
+                {
+                    bestRemaining = mod.remaining;
+                    bestDuration = definition.duration;
+                }
+            }
+
+            if (bestRemaining < 0f) return false;
+
+            fill = Mathf.Clamp01(bestRemaining / Mathf.Max(0.01f, bestDuration));
+            return fill > 0f;
+        }
 
         /// <summary>How many effects are running, for the HUD.</summary>
         public int ActiveCount => active.Count;

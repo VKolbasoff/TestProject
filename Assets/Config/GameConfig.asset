@@ -28,6 +28,7 @@ MonoBehaviour:
     hitTiltAngleMin: 2
     hitTiltAngleMax: 4
     steelBottomShare: 0.5
+    glassBottomRows: 2
   paddle:
     width: 25
     height: 5
@@ -41,6 +42,14 @@ MonoBehaviour:
     hitDipMin: 0.2
     hitDipMax: 0.4
     hitReturnTime: 0.22
+    buffBarSprite: {fileID: 5940338174261589571, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    debuffBarSprite: {fileID: -4706461287732021786, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    barHeight: 1
+    barSpacing: -2.43
+    buffBarWidthShare: 1
+    debuffBarWidthShare: 1
+    buffBarInset: 0
+    debuffBarInset: 0
   ball:
     speed: 80
     radius: 2.5
@@ -52,6 +61,19 @@ MonoBehaviour:
   background:
     farSpeed: {x: 0.1, y: -0.3}
     nearSpeed: {x: 0.3, y: 0.1}
+  pickups:
+    database: {fileID: 11400000, guid: c41a7e2d5b6f4a3e9d8c2b1f0a5e7d63, type: 2}
+    dropChance: 0.5
+    launchSpeedMin: 22
+    launchSpeedMax: 30
+    launchAngle: 14
+    gravity: 70
+    wallBounce: 0.7
+    size: 6
+  camera:
+    debuffShakeAmount: 1.5
+    debuffShakeDuration: 0.3
+    debuffShakeFrequency: 35
   score:
     roll:
       enabled: 1
@@ -84,21 +106,12 @@ MonoBehaviour:
       - {fileID: 8300000, guid: c395ecee5caedf54a8401236181d61ff, type: 3}
       volume: 0.85
       pitchRandom: 0.03
-    debuffPickup:
+    debuffDrop:
       clips:
       - {fileID: 8300000, guid: a850ff2baec8a3f48a964ed6cddcb8fb, type: 3}
       volume: 0.9
       pitchRandom: 0.03
-  pickups:
-    database: {fileID: 11400000, guid: c41a7e2d5b6f4a3e9d8c2b1f0a5e7d63, type: 2}
-    dropChance: 0.5
-    launchSpeedMin: 22
-    launchSpeedMax: 30
-    launchAngle: 14
-    gravity: 70
-    wallBounce: 0.7
-    size: 6
-  camera:
-    debuffShakeAmount: 1.5
-    debuffShakeDuration: 0.3
-    debuffShakeFrequency: 35
+    debuffPickup:
+      clips: []
+      volume: 1
+      pitchRandom: 0

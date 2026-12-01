@@ -64,6 +64,10 @@ namespace AstraBricks
         [Range(0f, 1f)]
         [Tooltip("Share of rows at the bottom of the grid that use steel bricks. 0 = none, 0.5 = bottom half, 1 = all steel.")]
         public float steelBottomShare = 0.5f;
+
+        [Tooltip("How many rows at the very bottom are glass (one-hit) again, below the steel band.")]
+        [Min(0)]
+        public int glassBottomRows = 2;
     }
 
     /// <summary>Paddle size, control and bounce angle.</summary>
@@ -105,6 +109,32 @@ namespace AstraBricks
 
         [Tooltip("Time for the paddle to spring back after the dip, seconds.")]
         public float hitReturnTime = 0.22f;
+
+        [Tooltip("Sprite of the buff timer bar, drawn above the paddle. Empty = no buff bar.")]
+        public Sprite buffBarSprite;
+
+        [Tooltip("Sprite of the debuff timer bar, drawn below the paddle. Empty = no debuff bar.")]
+        public Sprite debuffBarSprite;
+
+        [Tooltip("Height of a timer bar, units.")]
+        public float barHeight = 1f;
+
+        [Tooltip("Gap between the paddle edge and its timer bar, units.")]
+        public float barSpacing = 0.25f;
+
+        [Tooltip("Share of the paddle width the buff bar spans. 1 = full width, 0.8 = 80%.")]
+        [Range(0.1f, 1.5f)]
+        public float buffBarWidthShare = 1f;
+
+        [Tooltip("Share of the paddle width the debuff bar spans.")]
+        [Range(0.1f, 1.5f)]
+        public float debuffBarWidthShare = 0.7f;
+
+        [Tooltip("Hard inset per side for the buff bar, units. Applied after the share.")]
+        public float buffBarInset = 0f;
+
+        [Tooltip("Hard inset per side for the debuff bar, units. Applied after the share.")]
+        public float debuffBarInset = 0f;
     }
 
     /// <summary>Ball movement and launch rules.</summary>
@@ -276,7 +306,10 @@ namespace AstraBricks
         [Tooltip("Ball hits a glass brick.")]
         public Sound brickGlassHit = new Sound();
 
-        [Tooltip("A debuff is caught by the paddle.")]
+        [Tooltip("A debuff token pops out of a broken brick.")]
+        public Sound debuffDrop = new Sound();
+
+        [Tooltip("A debuff is caught by the paddle. Empty clips = silent.")]
         public Sound debuffPickup = new Sound();
     }
 

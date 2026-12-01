@@ -51,6 +51,7 @@ namespace AstraBricks
                 h = h * 31 + Mathf.RoundToInt(cfg.bricks.height * 100f);
                 h = h * 31 + Mathf.RoundToInt(cfg.bricks.topOffset * 100f);
                 h = h * 31 + Mathf.RoundToInt(cfg.bricks.steelBottomShare * 100f);
+                h = h * 31 + cfg.bricks.glassBottomRows;
                 h = h * 31 + HashTypes(cfg.bricks.database);
                 return h;
             }
@@ -99,10 +100,11 @@ namespace AstraBricks
             var glass = TypesByMaterial(types, BrickMaterial.Glass);
             var steel = TypesByMaterial(types, BrickMaterial.Steel);
             int steelRows = Mathf.RoundToInt(rows * Mathf.Clamp01(cfg.bricks.steelBottomShare));
+            int glassRows = Mathf.Clamp(cfg.bricks.glassBottomRows, 0, rows);
 
             for (int row = 0; row < rows; row++)
             {
-                var type = TypeForRow(row, rows, steelRows, types, glass, steel);
+                var type = TypeForRow(row, rows, steelRows, glassRows, types, glass, steel);
 
                 for (int col = 0; col < cols; col++)
                 {
@@ -117,15 +119,35 @@ namespace AstraBricks
         /// Brick type for a row: the bottom part of the grid is steel, the top part is glass,
         /// and each part cycles through its own types in hierarchy order.
         /// </summary>
-        static BrickType TypeForRow(int row, int rows, int steelRows, BrickType[] all, BrickType[] glass, BrickType[] steel)
+        static BrickType TypeForRow(int row, int rows, int steelRows, int glassRows, BrickType[] all, BrickType[] glass, BrickType[] steel)
         {
-            bool bottom = row >= rows - steelRows;
+            // Three bands from top to bottom: glass, steel, glass again.
+            int glassStart = Mathf.Clamp(rows - glassRows, 0, rows);
+            int steelStart = Mathf.Clamp(glassStart - steelRows, 0, rows);
 
-            var list = bottom ? steel : glass;
+            bool isGlass;
+            int index;
+
+            if (row >= glassStart)
+            {
+                isGlass = true;
+                index = row - glassStart;
+            }
+            else if (row >= steelStart)
+            {
+                isGlass = false;
+                index = row - steelStart;
+            }
+            else
+            {
+                isGlass = true;
+                index = row;
+            }
+
+            var list = isGlass ? glass : steel;
             if (list == null || list.Length == 0) list = all;
             if (list == null || list.Length == 0) return null;
 
-            int index = bottom ? row - (rows - steelRows) : row;
             return list[index % list.Length];
         }
 

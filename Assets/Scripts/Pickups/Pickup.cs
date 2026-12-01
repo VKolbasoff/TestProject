@@ -35,6 +35,13 @@ namespace AstraBricks
             float angle = Random.Range(-settings.launchAngle, settings.launchAngle) * Mathf.Deg2Rad;
             velocity = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * speed;
 
+            // Debuff tokens announce themselves when they pop out of a brick.
+            if (pickup != null && pickup.isDebuff)
+            {
+                var sound = SoundPlayer.Current;
+                if (sound != null) sound.PlayDebuffDrop();
+            }
+
             var sr = GetComponent<SpriteRenderer>();
             if (sr == null || pickup == null || pickup.sprite == null) return;
 

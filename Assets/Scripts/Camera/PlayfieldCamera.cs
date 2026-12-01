@@ -31,7 +31,14 @@ namespace AstraBricks
         Vector2 shakeOffset;
 
         /// <summary>Camera in the scene, or null when the scene has none.</summary>
-        public static PlayfieldCamera Current => current;
+        public static PlayfieldCamera Current
+        {
+            get
+            {
+                if (current == null) current = FindAnyObjectByType<PlayfieldCamera>();
+                return current;
+            }
+        }
 
         /// <summary>How far the camera is kicked away from its rest position, units.</summary>
         public Vector2 ShakeOffset => shakeOffset;
@@ -46,7 +53,7 @@ namespace AstraBricks
 
         void OnEnable()
         {
-            if (current == null) current = this;
+            current = this;
             Apply();
         }
 

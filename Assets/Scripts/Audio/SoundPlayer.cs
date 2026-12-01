@@ -17,7 +17,14 @@ namespace AstraBricks
         AudioSource source;
 
         /// <summary>Player in the scene, or null when the scene has none.</summary>
-        public static SoundPlayer Current => current;
+        public static SoundPlayer Current
+        {
+            get
+            {
+                if (current == null) current = FindAnyObjectByType<SoundPlayer>();
+                return current;
+            }
+        }
 
         GameConfig Cfg => GameConfig.Resolve(config);
 
@@ -27,7 +34,12 @@ namespace AstraBricks
             source.playOnAwake = false;
             source.spatialBlend = 0f;
 
-            if (current == null) current = this;
+            current = this;
+        }
+
+        void OnEnable()
+        {
+            current = this;
         }
 
         void OnDestroy()
@@ -45,6 +57,12 @@ namespace AstraBricks
         public void PlayBrickGlassHit()
         {
             Play(Cfg.sounds.brickGlassHit);
+        }
+
+        /// <summary>A debuff token pops out of a brick.</summary>
+        public void PlayDebuffDrop()
+        {
+            Play(Cfg.sounds.debuffDrop);
         }
 
         /// <summary>A debuff is caught by the paddle.</summary>

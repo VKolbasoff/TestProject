@@ -53,6 +53,7 @@ frame, so they can be changed live in Play mode.
 | | `hitShakeFrequency` | 22 | wobble frequency, Hz |
 | | `hitTiltAngleMin` / `hitTiltAngleMax` | 2 / 4 | tilt of a brick that survived a hit, degrees, direction is random |
 | | `steelBottomShare` | 0.5 | share of rows at the bottom of the grid that use steel bricks |
+| | `glassBottomRows` | 2 | rows at the very bottom that are glass (one-hit) again, below the steel band |
 | `paddle` | `width` / `height` | 25 / 5 | paddle size (1/4 of the field width) |
 | | `heightAboveBottom` | 12 | paddle center height above the field bottom |
 | | `controlMode` | Absolute | center under the pointer; Relative = swipe delta |
@@ -62,6 +63,10 @@ frame, so they can be changed live in Play mode.
 | | `maxCatchUpSpeed` | 300 | catch-up speed cap in Absolute mode |
 | | `boundDirection` | 65 | max bounce angle off the paddle, degrees |
 | | `hitDipMin` / `hitDipMax` | 0.2 / 0.4 | the paddle sags this many units on a hit (random per hit) and springs back in `hitReturnTime` |
+| | `buffBarSprite` / `debuffBarSprite` | `bar_buff` / `bar_debuff` | sprites of the two timer bars on the paddle |
+| | `barHeight` / `barSpacing` | 1 / -2.43 | thickness of a timer bar and its gap from the paddle edge (negative sinks it into the body) |
+| | `buffBarWidthShare` / `debuffBarWidthShare` | 1 / 1 | share of the paddle width each bar spans |
+| | `buffBarInset` / `debuffBarInset` | 0 / 0 | fixed inset in units from the paddle ends, applied after the share |
 | `ball` | `speed` / `radius` | 80 / 2.5 | ball speed (units/s) and radius |
 | | `maxDeviation` | 0.9 | guard against near-horizontal flight |
 | | `randomDeviation` | 0.1 | random steering after a bounce |
@@ -171,7 +176,7 @@ holds only the clips the game actually uses, split per purpose:
 ```
 Assets/Sounds/
   bat_hit.wav              — paddle hit, from ArtSource
-  tick.wav                 — debuff caught, trimmed from ArtSource (2.66 s -> 0.86 s)
+  tick.wav                 — a debuff pops out of a brick, trimmed from ArtSource (2.66 s -> 0.86 s)
   Bricks/glass_block_hit_01..07.wav — glass brick hit, cut from glass_wood_tap_01.wav
 ```
 
@@ -188,9 +193,9 @@ Adding a sound = one field in `SoundSettings` plus one `Play` call in the code.
 
 Wired up so far:
 
-- `paddleHit` → `bat_hit` — the ball bounces off the paddle.
-- `brickGlassHit` → 7 variants — the ball hits a glass brick (types 1–5).
-- `debuffPickup` → `tick` — a debuff is caught; plays together with the camera jolt.
+- `paddleHit` → `bat_hit` — the ball bounces off the paddle.- `brickGlassHit` → 7 variants — the ball hits a glass brick (types 1–5).
+- `debuffDrop` → `tick` — a debuff token pops out of a broken brick.
+- `debuffPickup` → empty — a debuff is caught; the slot is kept but silent for now.
 
 All clips are imported as mono, 2D, PCM, decompress-on-load, without import normalisation —
 correct for short SFX. The rest of the `ArtSource` set is not imported yet.
