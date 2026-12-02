@@ -1,11 +1,13 @@
 using System.Collections.Generic;
+using AstraBricks.Core;
 using UnityEngine;
 
 namespace AstraBricks
 {
     /// <summary>
-    /// Brick layout: a brickColumns x brickRows grid from GameConfig,
-    /// each brick fills its whole cell, rows cycle through the brick sprite list (row 1 is type 1, row 2 is type 2, ...).
+    /// Brick layout: either a level mask from GameConfig.bricks.layout, or a brickColumns x brickRows grid
+    /// with glass on top, a steel band in the middle and glass again at the bottom.
+    /// Each brick fills its whole cell.
     /// </summary>
     public class BrickField : MonoBehaviour
     {
@@ -20,6 +22,47 @@ namespace AstraBricks
 
         readonly List<GameObject> bricks = new List<GameObject>();
         int signature = int.MinValue;
+
+        /// <summary>Brick of every grid cell, indexed row * columns + col. Null when the cell is empty.</summary>
+        Brick[] cellBricks = new Brick[0];
+
+        /// <summary>Type of every grid cell, indexed row * columns + col.</summary>
+        BrickType[] cellTypes = new BrickType[0];
+
+        /// <summary>Bumped on every rebuild, so listeners know the grid changed.</summary>
+        public int LayoutVersion { get; private set; }
+
+        int columns;
+        int rows;
+
+        public int Columns => columns > 0 ? columns : Mathf.Max(1, Cfg.bricks.columns);
+
+        public int Rows => rows > 0 ? rows : Mathf.Max(1, Cfg.bricks.rows);
+
+        /// <summary>World X of the left edge of column 0.</summary>
+        public float Left => -Cfg.field.width * 0.5f;
+
+        /// <summary>World Y of the top edge of row 0.</summary>
+        public float Top => Cfg.field.height * 0.5f - Cfg.bricks.topOffset;
+
+        public float CellWidth => Cfg.field.width / Mathf.Max(1, Columns);
+
+        public float CellHeight => Cfg.bricks.height;
+
+        /// <summary>Brick that still stands in the cell, or null when it is empty or already breaking.</summary>
+        public Brick BrickAt(int index)
+        {
+            if (cellBricks == null || index < 0 || index >= cellBricks.Length) return null;
+            return cellBricks[index];
+        }
+
+        /// <summary>Ball hits the cell brick needs at the start of the layout.</summary>
+        public int CellHits(int index)
+        {
+            if (cellTypes == null || index < 0 || index >= cellTypes.Length) return 0;
+            var type = cellTypes[index];
+            return type != null ? Mathf.Max(1, type.hits) : 0;
+        }
 
         GameConfig Cfg => GameConfig.Resolve(config);
 
@@ -53,6 +96,21 @@ namespace AstraBricks
                 h = h * 31 + Mathf.RoundToInt(cfg.bricks.steelBottomShare * 100f);
                 h = h * 31 + cfg.bricks.glassBottomRows;
                 h = h * 31 + HashTypes(cfg.bricks.database);
+                h = h * 31 + HashLayout(cfg.bricks.layout);
+                return h;
+            }
+        }
+
+        /// <summary>Layout text fingerprint: the grid is rebuilt when the mask file changes.</summary>
+        static int HashLayout(TextAsset layout)
+        {
+            if (layout == null || string.IsNullOrEmpty(layout.text)) return 0;
+
+            unchecked
+            {
+                string text = layout.text;
+                int h = text.Length;
+                for (int i = 0; i < text.Length; i++) h = h * 31 + text[i];
                 return h;
             }
         }
@@ -86,31 +144,106 @@ namespace AstraBricks
         {
             signature = newSignature;
             Clear();
+            LayoutVersion++;
 
             var cfg = Cfg;
+            var root = parent != null ? parent : transform;
+
+            if (cfg.bricks.layout != null)
+            {
+                BuildFromMask(cfg, root, LevelMask.Parse(cfg.bricks.layout.name, cfg.bricks.layout.text));
+                return;
+            }
+
+            BuildFromBands(cfg, root);
+        }
+
+        /// <summary>Grid from a level mask: only the cells the mask marks are filled.</summary>
+        void BuildFromMask(GameConfig cfg, Transform root, LevelMask mask)
+        {
+            columns = Mathf.Max(1, mask.Cols);
+            rows = Mathf.Max(1, mask.Rows);
+
+            float brickW = cfg.field.width / columns;
+            float brickH = cfg.bricks.height;
+            float left = -cfg.field.width * 0.5f;
+            float top = cfg.field.height * 0.5f - cfg.bricks.topOffset;
+            var size = new Vector2(brickW, brickH);
+
+            var types = cfg.bricks.database != null ? cfg.bricks.database.Ordered() : new BrickType[0];
+            var steel = TypesByMaterial(types, BrickMaterial.Steel);
+
+            cellBricks = new Brick[columns * rows];
+            cellTypes = new BrickType[columns * rows];
+
+            for (int row = 0; row < rows; row++)
+            {
+                for (int col = 0; col < columns; col++)
+                {
+                    int symbol = mask.SymbolAt(col, row);
+                    if (symbol == LevelMask.SymbolEmpty) continue;
+
+                    var type = TypeForSymbol(symbol, types, steel);
+                    if (type == null) continue;
+
+                    float x = left + (col + 0.5f) * brickW;
+                    float y = top - (row + 0.5f) * brickH;
+
+                    var brick = CreateBrick(root, col, row, type, new Vector3(x, y, 0f), size);
+                    bricks.Add(brick.gameObject);
+                    cellBricks[row * columns + col] = brick;
+                    cellTypes[row * columns + col] = type;
+                }
+            }
+        }
+
+        /// <summary>Mask character to brick type: colour number for glass, first steel type for steel.</summary>
+        static BrickType TypeForSymbol(int symbol, BrickType[] types, BrickType[] steel)
+        {
+            if (symbol == LevelMask.SymbolSteel || symbol == LevelMask.SymbolReinforced)
+                return steel.Length > 0 ? steel[0] : (types.Length > 0 ? types[types.Length - 1] : null);
+
+            for (int i = 0; i < types.Length; i++)
+                if (types[i] != null && types[i].number == symbol) return types[i];
+
+            return types.Length > 0 ? types[Mathf.Clamp(symbol - 1, 0, types.Length - 1)] : null;
+        }
+
+        /// <summary>Grid from the config: full rows, glass on top, steel band, glass again at the bottom.</summary>
+        void BuildFromBands(GameConfig cfg, Transform root)
+        {
             int cols = Mathf.Max(1, cfg.bricks.columns);
-            int rows = Mathf.Max(1, cfg.bricks.rows);
+            int bandRows = Mathf.Max(1, cfg.bricks.rows);
+
+            columns = cols;
+            rows = bandRows;
+
             float brickW = cfg.field.width / cols;
             float brickH = cfg.bricks.height;
             float left = -cfg.field.width * 0.5f;
             float top = cfg.field.height * 0.5f - cfg.bricks.topOffset;
-            var root = parent != null ? parent : transform;
             var size = new Vector2(brickW, brickH);
             var types = cfg.bricks.database != null ? cfg.bricks.database.Ordered() : new BrickType[0];
             var glass = TypesByMaterial(types, BrickMaterial.Glass);
             var steel = TypesByMaterial(types, BrickMaterial.Steel);
-            int steelRows = Mathf.RoundToInt(rows * Mathf.Clamp01(cfg.bricks.steelBottomShare));
-            int glassRows = Mathf.Clamp(cfg.bricks.glassBottomRows, 0, rows);
+            int steelRows = Mathf.RoundToInt(bandRows * Mathf.Clamp01(cfg.bricks.steelBottomShare));
+            int glassRows = Mathf.Clamp(cfg.bricks.glassBottomRows, 0, bandRows);
 
-            for (int row = 0; row < rows; row++)
+            cellBricks = new Brick[cols * bandRows];
+            cellTypes = new BrickType[cols * bandRows];
+
+            for (int row = 0; row < bandRows; row++)
             {
-                var type = TypeForRow(row, rows, steelRows, glassRows, types, glass, steel);
+                var type = TypeForRow(row, bandRows, steelRows, glassRows, types, glass, steel);
 
                 for (int col = 0; col < cols; col++)
                 {
                     float x = left + (col + 0.5f) * brickW;
                     float y = top - (row + 0.5f) * brickH;
-                    bricks.Add(CreateBrick(root, col, row, type, new Vector3(x, y, 0f), size));
+                    var brick = CreateBrick(root, col, row, type, new Vector3(x, y, 0f), size);
+                    bricks.Add(brick.gameObject);
+                    cellBricks[row * cols + col] = brick;
+                    cellTypes[row * cols + col] = type;
                 }
             }
         }
@@ -178,9 +311,13 @@ namespace AstraBricks
                 else DestroyImmediate(go);
             }
             bricks.Clear();
+            cellBricks = new Brick[0];
+            cellTypes = new BrickType[0];
+            columns = 0;
+            rows = 0;
         }
 
-        GameObject CreateBrick(Transform root, int col, int row, BrickType type, Vector3 position, Vector2 size)
+        Brick CreateBrick(Transform root, int col, int row, BrickType type, Vector3 position, Vector2 size)
         {
             var sprite = type != null ? type.sprite : null;
             int number = type != null ? type.number : 0;
@@ -204,7 +341,7 @@ namespace AstraBricks
             var brick = go.AddComponent<Brick>();
             brick.Init(this, type);
 
-            return go;
+            return brick;
         }
 
         /// <summary>Broken brick: drop it from the list, award points and maybe drop a pickup.</summary>
@@ -247,6 +384,41 @@ namespace AstraBricks
             var pickup = go.AddComponent<Pickup>();
             pickup.Init(definition, cfg, FindAnyObjectByType<PaddleController>(), cfg.pickups.size);
             return pickup;
+        }
+
+        /// <summary>
+        /// Text form of the current layout, in the same format the level simulator reads.
+        /// Recorded with the telemetry, so a real session can be replayed in the simulator.
+        /// </summary>
+        public string BuildMaskText()
+        {
+            int cols = Columns;
+            int rows = Rows;
+            var builder = new System.Text.StringBuilder(cols * rows + rows);
+
+            for (int row = 0; row < rows; row++)
+            {
+                for (int col = 0; col < cols; col++)
+                {
+                    int index = row * cols + col;
+                    var type = cellTypes != null && index < cellTypes.Length ? cellTypes[index] : null;
+                    builder.Append(SymbolOf(type));
+                }
+
+                if (row < rows - 1) builder.Append('\n');
+            }
+
+            return builder.ToString();
+        }
+
+        /// <summary>Mask character of a brick type: empty, one-hit, steel or reinforced.</summary>
+        static char SymbolOf(BrickType type)
+        {
+            if (type == null) return '.';
+            if (type.hits >= 3) return '@';
+            if (type.material == BrickMaterial.Steel) return '#';
+            if (type.number >= 1 && type.number <= 5) return (char)('0' + type.number);
+            return '3';
         }
 
         /// <summary>Scale that makes the sprite match the cell exactly.</summary>

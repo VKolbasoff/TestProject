@@ -141,3 +141,7 @@ crashlytics-build.properties
 # Editor screenshot captures written by the Unity MCP camera tools
 /[Aa]ssets/[Ss]creenshots/
 /[Aa]ssets/[Ss]creenshots.meta
+
+# Simulator console runner build output (Tools/SimConsole)
+/Tools/**/bin/
+/Tools/**/obj/

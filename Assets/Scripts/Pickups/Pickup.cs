@@ -35,13 +35,6 @@ namespace AstraBricks
             float angle = Random.Range(-settings.launchAngle, settings.launchAngle) * Mathf.Deg2Rad;
             velocity = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * speed;
 
-            // Debuff tokens announce themselves when they pop out of a brick.
-            if (pickup != null && pickup.isDebuff)
-            {
-                var sound = SoundPlayer.Current;
-                if (sound != null) sound.PlayDebuffDrop();
-            }
-
             var sr = GetComponent<SpriteRenderer>();
             if (sr == null || pickup == null || pickup.sprite == null) return;
 
@@ -111,7 +104,8 @@ namespace AstraBricks
             var modifiers = ModifierService.Current;
             if (modifiers != null) modifiers.Apply(definition);
 
-            // Debuffs give the camera a short jolt and a warning tick, buffs stay quiet.
+            // Debuffs give the camera a short jolt and a warning tick the moment they are caught,
+            // buffs stay quiet.
             if (definition != null && definition.isDebuff)
             {
                 var sound = SoundPlayer.Current;

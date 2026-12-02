@@ -43,6 +43,10 @@ namespace AstraBricks
         [Tooltip("Gap between the grid and the top edge of the field.")]
         public float topOffset = 0f;
 
+        [Tooltip("Level mask: when set, the grid is built from this text instead of the row bands. " +
+                 "One line per row, '.' empty, '1'-'5' glass colours, '#' steel. Rows and columns come from the text.")]
+        public TextAsset layout;
+
         [Tooltip("Brick catalogue: every type with its hierarchy number, look, strength and points.")]
         public BrickDatabase database;
 
@@ -306,11 +310,26 @@ namespace AstraBricks
         [Tooltip("Ball hits a glass brick.")]
         public Sound brickGlassHit = new Sound();
 
-        [Tooltip("A debuff token pops out of a broken brick.")]
-        public Sound debuffDrop = new Sound();
-
         [Tooltip("A debuff is caught by the paddle. Empty clips = silent.")]
         public Sound debuffPickup = new Sound();
+    }
+
+    /// <summary>Session recording used to calibrate the level simulator against real play.</summary>
+    [Serializable]
+    public class TelemetrySettings
+    {
+        [Tooltip("Record a session file while playing. Editor and development builds only.")]
+        public bool enabled = true;
+
+        [Tooltip("Folder for session files. Empty = persistent data folder / Telemetry.")]
+        public string directory = "";
+
+        [Min(1)]
+        [Tooltip("Write a position sample every N frames. 1 = every frame.")]
+        public int sampleEveryFrames = 1;
+
+        [Tooltip("Also record the ball direction, so a real run can be compared with a simulated one.")]
+        public bool recordDirection = true;
     }
 
     /// <summary>
@@ -348,6 +367,9 @@ namespace AstraBricks
 
         [Tooltip("Game sounds.")]
         public SoundSettings sounds = new SoundSettings();
+
+        [Tooltip("Session recording for simulator calibration.")]
+        public TelemetrySettings telemetry = new TelemetrySettings();
 
         static GameConfig runtimeFallback;
 

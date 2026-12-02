@@ -1,0 +1,13 @@
+; Level 1: solid rows on top, pyramid pointing down below.
+; Colours go by row through the whole spectrum, purple on top, red at the bottom.
+; '.' empty, '1'..'5' glass: red, gold, green, blue, purple.
+5555555555
+4444444444
+3333333333
+2222222222
+1111111111
+5555555555
+.44444444.
+..333333..
+...2222...
+....11....

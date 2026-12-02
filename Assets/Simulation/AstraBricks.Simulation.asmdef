@@ -1,0 +1,16 @@
+{
+    "name": "AstraBricks.Simulation",
+    "rootNamespace": "AstraBricks.Simulation",
+    "references": [
+        "AstraBricks.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

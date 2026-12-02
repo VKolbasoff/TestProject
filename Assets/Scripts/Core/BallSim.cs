@@ -1,0 +1,334 @@
+using System;
+
+namespace AstraBricks.Core
+{
+    /// <summary>One brick touched by the ball during a single step.</summary>
+    public struct BrickHit
+    {
+        public int Index;
+        public bool Broke;
+    }
+
+    /// <summary>
+    /// Ball movement and collision, shared by the game and the simulator.
+    /// No physics engine and no per-frame stepping: the ball advances exactly to the next real event
+    /// (wall, paddle, brick), so the result never depends on the frame rate and cannot tunnel.
+    /// The collision shape is the ball circle expressed as a Minkowski-expanded rectangle test.
+    /// </summary>
+    public sealed class BallSim
+    {
+        /// <summary>Guard against a pathological loop inside one step.</summary>
+        const int MaxEventsPerStep = 32;
+
+        /// <summary>Push-back after a bounce, so the ball never starts a step exactly on a surface.</summary>
+        const float Skin = 0.001f;
+
+        readonly BrickHit[] brickHits = new BrickHit[16];
+
+        public Vec2 Position;
+        public Vec2 Direction = Vec2.Up;
+        public bool Lost;
+
+        public readonly Rng Rng;
+
+        /// <summary>Bricks hit during the last step.</summary>
+        public int BrickHitCount { get; private set; }
+
+        public int PaddleHits { get; private set; }
+
+        public int WallHits { get; private set; }
+
+        public BallSim(Rng rng)
+        {
+            Rng = rng ?? new Rng(1);
+        }
+
+        public BrickHit GetBrickHit(int i) => brickHits[i];
+
+        /// <summary>Puts the ball on the paddle, ready to launch.</summary>
+        public void AttachToPaddle(SimWorld world)
+        {
+            Lost = false;
+            BrickHitCount = 0;
+            PaddleHits = 0;
+            WallHits = 0;
+            Direction = Vec2.Up;
+            Position = new Vec2(world.Paddle.X, world.Paddle.TopEdgeY + world.Field.BallRadius);
+        }
+
+        /// <summary>Puts the ball on the paddle and sends it up within the configured angle spread.</summary>
+        public void Launch(SimWorld world)
+        {
+            AttachToPaddle(world);
+
+            float spread = world.Field.StartAngleSpread;
+            float angle = Rng.Range(-spread, spread);
+            Direction = Vec2.FromDegrees(90f + angle);
+        }
+
+        /// <summary>
+        /// Advances the ball by one time slice. Several collisions can happen inside one call;
+        /// the caller reads BrickHitCount / PaddleHits / Lost afterwards.
+        /// </summary>
+        public void Step(SimWorld world, float dt)
+        {
+            BrickHitCount = 0;
+            PaddleHits = 0;
+            WallHits = 0;
+
+            if (Lost || dt <= 0f) return;
+
+            FieldParams field = world.Field;
+            LevelGrid grid = world.Grid;
+            PaddleState paddle = world.Paddle;
+
+            float radius = field.BallRadius;
+            float remaining = field.BallSpeed * dt;
+            if (remaining <= 0f) return;
+
+            float limLeft = -field.HalfWidth + radius;
+            float limRight = field.HalfWidth - radius;
+            float limTop = field.HalfHeight - radius;
+            float lossLine = -field.HalfHeight - radius * 2f;
+
+            int guard = 0;
+
+            while (remaining > 1e-5f && guard++ < MaxEventsPerStep)
+            {
+                if (Position.Y < lossLine)
+                {
+                    Lost = true;
+                    return;
+                }
+
+                float bestT = remaining;
+                int bestKind = 0;
+                Vec2 bestNormal = Vec2.Zero;
+                int bestCell = -1;
+
+                // Side walls.
+                if (Direction.X > 1e-6f)
+                {
+                    float t = (limRight - Position.X) / Direction.X;
+                    if (t >= 0f && t < bestT)
+                    {
+                        bestT = t;
+                        bestKind = 1;
+                        bestNormal = new Vec2(-1f, 0f);
+                    }
+                }
+                else if (Direction.X < -1e-6f)
+                {
+                    float t = (limLeft - Position.X) / Direction.X;
+                    if (t >= 0f && t < bestT)
+                    {
+                        bestT = t;
+                        bestKind = 1;
+                        bestNormal = new Vec2(1f, 0f);
+                    }
+                }
+
+                // Top wall.
+                if (Direction.Y > 1e-6f)
+                {
+                    float t = (limTop - Position.Y) / Direction.Y;
+                    if (t >= 0f && t < bestT)
+                    {
+                        bestT = t;
+                        bestKind = 1;
+                        bestNormal = new Vec2(0f, -1f);
+                    }
+                }
+
+                // Paddle, expanded by the ball radius.
+                {
+                    float minX = paddle.X - paddle.Width * 0.5f - radius;
+                    float maxX = paddle.X + paddle.Width * 0.5f + radius;
+                    float minY = paddle.Y - paddle.Height * 0.5f - radius;
+                    float maxY = paddle.Y + paddle.Height * 0.5f + radius;
+
+                    if (RayAabb(Position, Direction, minX, minY, maxX, maxY, bestT, out float t, out Vec2 normal) && t < bestT)
+                    {
+                        bestT = t;
+                        bestKind = 2;
+                        bestNormal = normal;
+                    }
+                }
+
+                // Bricks, expanded by the ball radius.
+                for (int i = 0; i < grid.CellCount; i++)
+                {
+                    if (grid.HitsLeft(i) <= 0) continue;
+
+                    grid.CellBounds(i, out float minX, out float minY, out float maxX, out float maxY);
+
+                    if (RayAabb(Position, Direction, minX - radius, minY - radius, maxX + radius, maxY + radius, bestT, out float t, out Vec2 normal) && t < bestT)
+                    {
+                        bestT = t;
+                        bestKind = 3;
+                        bestNormal = normal;
+                        bestCell = i;
+                    }
+                }
+
+                if (bestKind == 0)
+                {
+                    Position += Direction * remaining;
+                    remaining = 0f;
+                    break;
+                }
+
+                if (bestT > 0f)
+                {
+                    Position += Direction * bestT;
+                    remaining -= bestT;
+                }
+
+                if (bestNormal.SqrMagnitude < 1e-8f) bestNormal = -Direction.Normalized;
+
+                switch (bestKind)
+                {
+                    case 1:
+                        WallHits++;
+                        Direction = Vec2.Reflect(Direction, bestNormal).Normalized;
+                        Position += bestNormal * Skin;
+                        break;
+
+                    case 2:
+                    {
+                        PaddleHits++;
+                        float contactX = Position.X - radius * bestNormal.X;
+                        Direction = paddle.BounceDirection(contactX, field);
+                        Position = new Vec2(Position.X, paddle.TopEdgeY + radius + Skin);
+                        break;
+                    }
+
+                    case 3:
+                    {
+                        bool broke = grid.HitCell(bestCell);
+
+                        if (BrickHitCount < brickHits.Length)
+                        {
+                            brickHits[BrickHitCount].Index = bestCell;
+                            brickHits[BrickHitCount].Broke = broke;
+                            BrickHitCount++;
+                        }
+
+                        Direction = Vec2.Reflect(Direction, bestNormal).Normalized;
+                        ApplyDeviation(field);
+                        Position += bestNormal * Skin;
+                        break;
+                    }
+                }
+            }
+        }
+
+        /// <summary>Horizontal guard and random spread applied after every brick bounce, as in the game.</summary>
+        void ApplyDeviation(in FieldParams field)
+        {
+            if (Math.Abs(Direction.X) > field.MaxDeviation)
+            {
+                Direction = new Vec2(Direction.X, Direction.Y - (1f - field.MaxDeviation)).Normalized;
+            }
+
+            float rnd = Direction.X > 0f
+                ? Rng.Range(0f, field.RandomDeviation)
+                : Rng.Range(-field.RandomDeviation, 0f);
+
+            Direction = new Vec2(Direction.X + rnd, Direction.Y - rnd).Normalized;
+        }
+
+        /// <summary>
+        /// Slab ray/box test. Returns the entry distance along the (unit) direction and the normal
+        /// of the face the ray enters through.
+        /// </summary>
+        public static bool RayAabb(Vec2 origin, Vec2 direction, float minX, float minY, float maxX, float maxY, float maxDistance, out float t, out Vec2 normal)
+        {
+            t = 0f;
+            normal = Vec2.Zero;
+
+            if (maxDistance <= 0f) return false;
+
+            float enter = 0f;
+            float exit = maxDistance;
+            Vec2 enterNormal = Vec2.Zero;
+
+            if (Math.Abs(direction.X) < 1e-6f)
+            {
+                if (origin.X < minX || origin.X > maxX) return false;
+            }
+            else
+            {
+                float inv = 1f / direction.X;
+                float t1 = (minX - origin.X) * inv;
+                float t2 = (maxX - origin.X) * inv;
+                Vec2 n1 = new Vec2(-1f, 0f);
+
+                if (t1 > t2)
+                {
+                    float swap = t1;
+                    t1 = t2;
+                    t2 = swap;
+                    n1 = new Vec2(1f, 0f);
+                }
+
+                if (t1 > enter)
+                {
+                    enter = t1;
+                    enterNormal = n1;
+                }
+
+                if (t2 < exit) exit = t2;
+                if (enter > exit) return false;
+            }
+
+            if (Math.Abs(direction.Y) < 1e-6f)
+            {
+                if (origin.Y < minY || origin.Y > maxY) return false;
+            }
+            else
+            {
+                float inv = 1f / direction.Y;
+                float t1 = (minY - origin.Y) * inv;
+                float t2 = (maxY - origin.Y) * inv;
+                Vec2 n1 = new Vec2(0f, -1f);
+
+                if (t1 > t2)
+                {
+                    float swap = t1;
+                    t1 = t2;
+                    t2 = swap;
+                    n1 = new Vec2(0f, 1f);
+                }
+
+                if (t1 > enter)
+                {
+                    enter = t1;
+                    enterNormal = n1;
+                }
+
+                if (t2 < exit) exit = t2;
+                if (enter > exit) return false;
+            }
+
+            // Origin already inside the box: push out through the nearest face.
+            if (enterNormal.SqrMagnitude < 1e-8f)
+            {
+                float dl = origin.X - minX;
+                float dr = maxX - origin.X;
+                float db = origin.Y - minY;
+                float dt = maxY - origin.Y;
+                float m = Math.Min(Math.Min(dl, dr), Math.Min(db, dt));
+
+                if (m == dl) enterNormal = new Vec2(-1f, 0f);
+                else if (m == dr) enterNormal = new Vec2(1f, 0f);
+                else if (m == db) enterNormal = new Vec2(0f, -1f);
+                else enterNormal = new Vec2(0f, 1f);
+            }
+
+            t = enter;
+            normal = enterNormal;
+            return enter <= exit;
+        }
+    }
+}

@@ -20,7 +20,8 @@ MonoBehaviour:
     columns: 10
     rows: 15
     height: 5
-    topOffset: 10
+    topOffset: 15
+    layout: {fileID: 4900000, guid: eaaf072e4e13a584592a0beaa0edc7b3, type: 3}
     database: {fileID: 11400000, guid: 7b3d1e4c9a2f48d6be51c0f83a7d29e4, type: 2}
     hitShake: 0.7
     hitShakeDuration: 0.2
@@ -51,7 +52,7 @@ MonoBehaviour:
     buffBarInset: 0
     debuffBarInset: 0
   ball:
-    speed: 80
+    speed: 100
     radius: 2.5
     maxDeviation: 0.9
     randomDeviation: 0.1
@@ -106,12 +107,13 @@ MonoBehaviour:
       - {fileID: 8300000, guid: c395ecee5caedf54a8401236181d61ff, type: 3}
       volume: 0.85
       pitchRandom: 0.03
-    debuffDrop:
+    debuffPickup:
       clips:
       - {fileID: 8300000, guid: a850ff2baec8a3f48a964ed6cddcb8fb, type: 3}
       volume: 0.9
       pitchRandom: 0.03
-    debuffPickup:
-      clips: []
-      volume: 1
-      pitchRandom: 0
+  telemetry:
+    enabled: 1
+    directory: 
+    sampleEveryFrames: 1
+    recordDirection: 1

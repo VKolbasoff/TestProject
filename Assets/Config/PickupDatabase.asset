@@ -49,3 +49,13 @@ MonoBehaviour:
     tint: {r: 1, g: 1, b: 1, a: 1}
     weight: 1
     isDebuff: 1
+  - number: 5
+    title: Multiball
+    target: 2
+    multiplier: 1
+    amount: 2
+    duration: 0
+    sprite: {fileID: -2355884043939124010, guid: d5946fb000bdb8749b6bba47f18f4b29, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 0.7
+    isDebuff: 0

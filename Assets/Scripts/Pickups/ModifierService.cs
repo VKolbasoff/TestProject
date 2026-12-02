@@ -66,6 +66,14 @@ namespace AstraBricks
         {
             if (definition == null) return;
 
+            // Instant effects fire once and never enter the timed list.
+            if (definition.target == PickupTarget.Multiball)
+            {
+                var balls = FindAnyObjectByType<BallController>();
+                if (balls != null) balls.SpawnExtraBalls(Mathf.Max(1, definition.amount));
+                return;
+            }
+
             for (int i = 0; i < active.Count; i++)
             {
                 if (active[i].definition != null && active[i].definition.number == definition.number)

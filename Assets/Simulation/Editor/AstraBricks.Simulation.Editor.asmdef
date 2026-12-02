@@ -1,0 +1,19 @@
+{
+    "name": "AstraBricks.Simulation.Editor",
+    "rootNamespace": "AstraBricks.Simulation.EditorTools",
+    "references": [
+        "AstraBricks.Core",
+        "AstraBricks.Simulation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

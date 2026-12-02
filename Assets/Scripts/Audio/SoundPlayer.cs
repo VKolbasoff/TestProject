@@ -59,12 +59,6 @@ namespace AstraBricks
             Play(Cfg.sounds.brickGlassHit);
         }
 
-        /// <summary>A debuff token pops out of a brick.</summary>
-        public void PlayDebuffDrop()
-        {
-            Play(Cfg.sounds.debuffDrop);
-        }
-
         /// <summary>A debuff is caught by the paddle.</summary>
         public void PlayDebuffPickup()
         {

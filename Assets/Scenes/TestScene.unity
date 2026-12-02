@@ -706,9 +706,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.BallController
   config: {fileID: 11400000, guid: b656aa938558ef34f9602b14197d3452, type: 2}
   paddle: {fileID: 1585753153}
-  collisionMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
+  field: {fileID: 2054013457}
 --- !u!212 &430996760
 SpriteRenderer:
   serializedVersion: 3
@@ -1488,6 +1486,7 @@ GameObject:
   - component: {fileID: 1851275284}
   - component: {fileID: 1851275283}
   - component: {fileID: 1851275285}
+  - component: {fileID: 1851275286}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -1668,6 +1667,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c756861ac02a4904e972bfcd1eeffdbd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.ModifierService
+--- !u!114 &1851275286
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1851275279}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 164b9a69d9d203041be45b9683f3162e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.TelemetryRecorder
+  config: {fileID: 11400000, guid: b656aa938558ef34f9602b14197d3452, type: 2}
+  ball: {fileID: 430996759}
+  field: {fileID: 2054013457}
 --- !u!1 &2054013455
 GameObject:
   m_ObjectHideFlags: 0

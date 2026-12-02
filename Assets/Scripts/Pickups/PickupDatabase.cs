@@ -9,7 +9,9 @@ namespace AstraBricks
         /// <summary>Paddle width.</summary>
         PaddleWidth = 0,
         /// <summary>Ball speed.</summary>
-        BallSpeed = 1
+        BallSpeed = 1,
+        /// <summary>Adds extra balls. Instant: it has no duration and is not kept active.</summary>
+        Multiball = 2
     }
 
     /// <summary>
@@ -30,6 +32,10 @@ namespace AstraBricks
 
         [Tooltip("Multiplier applied to the target. Above 1 makes it bigger or faster, below 1 smaller or slower.")]
         public float multiplier = 1.5f;
+
+        [Tooltip("How many items a counting pickup adds. Used by Multiball: the number of extra balls.")]
+        [Min(1)]
+        public int amount = 2;
 
         [Tooltip("How long the effect lasts, seconds. 0 = until the effect is replaced.")]
         public float duration = 10f;
