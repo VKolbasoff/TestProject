@@ -41,6 +41,10 @@ namespace AstraBricks
         [Tooltip("Sprite drawn for this type. Taken from the brick atlas.")]
         public Sprite sprite;
 
+        [Tooltip("Optional damage stages. Index 0 = untouched brick, the last one = one hit left. " +
+                 "When set, the brick switches the picture after every hit; 'hits' should match the length.")]
+        public Sprite[] stages = new Sprite[0];
+
         [Min(1)]
         [Tooltip("Ball hits needed to break the brick. 1 = breaks at once, 2 = needs two hits.")]
         public int hits = 1;
@@ -50,6 +54,17 @@ namespace AstraBricks
 
         [Tooltip("Points awarded when the brick breaks.")]
         public int points = 10;
+
+        [Tooltip("Stable brick: nothing breaks it except the piercing (comet) ball, which pays its points.")]
+        public bool stable;
+
+        [Tooltip("Comet proof: the comet ball bounces off this brick instead of breaking it. " +
+                 "Only the special buff that is not in the game yet can open it.")]
+        public bool cometProof;
+
+        [Tooltip("Stands still when hit: no wobble, no tilt, only the damage stage changes. " +
+                 "Use it for concrete that has to read as a solid slab.")]
+        public bool steadyOnHit;
     }
 
     /// <summary>

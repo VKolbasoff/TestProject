@@ -32,8 +32,19 @@ namespace AstraBricks
         /// <summary>Bumped on every rebuild, so listeners know the grid changed.</summary>
         public int LayoutVersion { get; private set; }
 
+        int brokenSinceDrop;
+        int nextDropAfter = -1;
+
+        /// <summary>
+        /// True when the layout showed at least one brick right after the build. A level built entirely
+        /// from invisible bricks keeps its secret: the automatic reveal is off there.
+        /// </summary>
+        bool startedWithVisible;
+
         int columns;
         int rows;
+
+        float parTime;
 
         public int Columns => columns > 0 ? columns : Mathf.Max(1, Cfg.bricks.columns);
 
@@ -49,6 +60,9 @@ namespace AstraBricks
 
         public float CellHeight => Cfg.bricks.height;
 
+        /// <summary>Par time of the current level in seconds, 0 when the level does not set one.</summary>
+        public float ParTime => parTime;
+
         /// <summary>Brick that still stands in the cell, or null when it is empty or already breaking.</summary>
         public Brick BrickAt(int index)
         {
@@ -62,6 +76,22 @@ namespace AstraBricks
             if (cellTypes == null || index < 0 || index >= cellTypes.Length) return 0;
             var type = cellTypes[index];
             return type != null ? Mathf.Max(1, type.hits) : 0;
+        }
+
+        /// <summary>True when the cell holds a stable brick that only the comet ball can break.</summary>
+        public bool CellStable(int index)
+        {
+            if (cellTypes == null || index < 0 || index >= cellTypes.Length) return false;
+            var type = cellTypes[index];
+            return type != null && type.stable;
+        }
+
+        /// <summary>True when the cell holds a comet proof brick: the comet ball bounces off it.</summary>
+        public bool CellCometProof(int index)
+        {
+            if (cellTypes == null || index < 0 || index >= cellTypes.Length) return false;
+            var type = cellTypes[index];
+            return type != null && type.cometProof;
         }
 
         GameConfig Cfg => GameConfig.Resolve(config);
@@ -96,7 +126,8 @@ namespace AstraBricks
                 h = h * 31 + Mathf.RoundToInt(cfg.bricks.steelBottomShare * 100f);
                 h = h * 31 + cfg.bricks.glassBottomRows;
                 h = h * 31 + HashTypes(cfg.bricks.database);
-                h = h * 31 + HashLayout(cfg.bricks.layout);
+                h = h * 31 + HashLayout(ActiveLayout(cfg));
+                h = h * 31 + LevelFlow.Index(cfg);
                 return h;
             }
         }
@@ -146,16 +177,52 @@ namespace AstraBricks
             Clear();
             LayoutVersion++;
 
+            brokenSinceDrop = 0;
+            nextDropAfter = -1;
+
             var cfg = Cfg;
             var root = parent != null ? parent : transform;
 
-            if (cfg.bricks.layout != null)
+            var layout = ActiveLayout(cfg);
+            if (layout != null)
             {
-                BuildFromMask(cfg, root, LevelMask.Parse(cfg.bricks.layout.name, cfg.bricks.layout.text));
-                return;
+                var mask = LevelMask.Parse(layout.name, layout.text);
+                parTime = mask.ParTime;
+                BuildFromMask(cfg, root, mask);
+            }
+            else
+            {
+                parTime = 0f;
+                BuildFromBands(cfg, root);
             }
 
-            BuildFromBands(cfg, root);
+            startedWithVisible = HasVisibleBrick();
+        }
+
+        /// <summary>True when at least one brick of the fresh grid is visible without a hit.</summary>
+        bool HasVisibleBrick()
+        {
+            for (int i = 0; i < cellBricks.Length; i++)
+            {
+                var brick = cellBricks[i];
+                if (brick != null && !brick.IsHidden) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The level text to build: an entry of the campaign list when it is set, otherwise the single layout.</summary>
+        static TextAsset ActiveLayout(GameConfig cfg)
+        {
+            var levels = cfg.bricks.levels;
+
+            if (levels != null && levels.Length > 0)
+            {
+                int index = Mathf.Clamp(LevelFlow.Index(cfg), 0, levels.Length - 1);
+                if (levels[index] != null) return levels[index];
+            }
+
+            return cfg.bricks.layout;
         }
 
         /// <summary>Grid from a level mask: only the cells the mask marks are filled.</summary>
@@ -197,10 +264,55 @@ namespace AstraBricks
             }
         }
 
-        /// <summary>Mask character to brick type: colour number for glass, first steel type for steel.</summary>
+        /// <summary>Mask character to brick type: colour number for glass, letter marks for special bricks.</summary>
         static BrickType TypeForSymbol(int symbol, BrickType[] types, BrickType[] steel)
         {
-            if (symbol == LevelMask.SymbolSteel || symbol == LevelMask.SymbolReinforced)
+            // Steel by colour: 'b' = blue steel brick and so on.
+            if (symbol >= LevelMask.SymbolSteelRed)
+            {
+                int color = symbol - LevelMask.SymbolSteelRed;
+                for (int i = 0; i < types.Length; i++)
+                {
+                    var t = types[i];
+                    if (t != null && t.material == BrickMaterial.Steel && (int)t.color == color) return t;
+                }
+            }
+
+            if (symbol == LevelMask.SymbolHard || symbol == LevelMask.SymbolStable || symbol == LevelMask.SymbolInvisible)
+            {
+                BrickType match = null;
+
+                for (int i = 0; i < types.Length; i++)
+                {
+                    var t = types[i];
+                    if (t == null) continue;
+
+                    bool ok = symbol == LevelMask.SymbolStable ? t.stable
+                            : symbol == LevelMask.SymbolInvisible ? t.hits == 2 && t.stages != null && t.stages.Length > 0 && t.stages[0] == null
+                            : t.hits >= 4;
+
+                    if (!ok) continue;
+
+                    if (match == null || t.number < match.number) match = t;
+                }
+
+                if (match != null) return match;
+            }
+
+            if (symbol == LevelMask.SymbolReinforced)
+            {
+                // The reinforced mark stands for the toughest brick in the catalogue.
+                BrickType strongest = null;
+                for (int i = 0; i < types.Length; i++)
+                {
+                    if (types[i] == null) continue;
+                    if (strongest == null || types[i].hits > strongest.hits) strongest = types[i];
+                }
+
+                return strongest;
+            }
+
+            if (symbol == LevelMask.SymbolSteel)
                 return steel.Length > 0 ? steel[0] : (types.Length > 0 ? types[types.Length - 1] : null);
 
             for (int i = 0; i < types.Length; i++)
@@ -352,15 +464,72 @@ namespace AstraBricks
             bricks.Remove(brick.gameObject);
             if (score != null) score.Add(points);
             TryDropPickup(brick.transform.position);
+
+            // The end of a level must not turn into a blind hunt: once only invisible bricks stand,
+            // the player gets to see them.
+            RevealHiddenWhenAlone();
         }
 
-        /// <summary>Rolls the drop chance and spawns a falling pickup where the brick stood.</summary>
+        /// <summary>
+        /// Reveals the invisible bricks when every brick still standing is invisible.
+        /// Returns true when something was revealed. Bricks that are already breaking do not count.
+        /// </summary>
+        public bool RevealHiddenWhenAlone()
+        {
+            if (!Cfg.bricks.revealHiddenWhenAlone) return false;
+
+            // A level that hides every brick on purpose keeps its own rule: the player digs them out by hitting.
+            if (!startedWithVisible) return false;
+
+            int standing = 0;
+            int hidden = 0;
+
+            for (int i = 0; i < cellBricks.Length; i++)
+            {
+                var brick = cellBricks[i];
+                if (brick == null || brick.IsBreaking) continue;
+
+                standing++;
+                if (brick.IsHidden) hidden++;
+            }
+
+            if (standing == 0 || hidden == 0 || hidden < standing) return false;
+
+            for (int i = 0; i < cellBricks.Length; i++)
+            {
+                var brick = cellBricks[i];
+                if (brick != null) brick.Reveal();
+            }
+
+            return true;
+        }
+
+        /// <summary>Rolls the drop and spawns a falling pickup where the brick stood.</summary>
         void TryDropPickup(Vector3 position)
         {
             var cfg = Cfg;
             var database = cfg.pickups.database;
             if (database == null || database.Count == 0) return;
-            if (Random.value > cfg.pickups.dropChance) return;
+
+            var settings = cfg.pickups;
+
+            if (settings.dropMode == PickupDropMode.EveryNBlocks)
+            {
+                int min = Mathf.Max(1, Mathf.Min(settings.blocksBetweenMin, settings.blocksBetweenMax));
+                int max = Mathf.Max(min, settings.blocksBetweenMax);
+
+                if (nextDropAfter < 0) nextDropAfter = Random.Range(min, max + 1);
+
+                brokenSinceDrop++;
+                if (brokenSinceDrop < nextDropAfter) return;
+
+                brokenSinceDrop = 0;
+                nextDropAfter = Random.Range(min, max + 1);
+            }
+            else
+            {
+                if (Random.value > settings.dropChance) return;
+            }
 
             var definition = database.RandomPickup();
             if (definition == null) return;

@@ -18,6 +18,16 @@ namespace AstraBricks.Core
         public const int SymbolGlass1 = 1;
         public const int SymbolSteel = 6;
         public const int SymbolReinforced = 7;
+        public const int SymbolHard = 8;
+        public const int SymbolStable = 9;
+        public const int SymbolInvisible = 10;
+
+        /// <summary>Steel bricks by colour: 20 + (int)BrickColor, so 'b' is the blue steel brick.</summary>
+        public const int SymbolSteelRed = 20;
+        public const int SymbolSteelGold = 21;
+        public const int SymbolSteelGreen = 22;
+        public const int SymbolSteelBlue = 23;
+        public const int SymbolSteelPurple = 24;
 
         public string Name { get; }
 
@@ -25,15 +35,27 @@ namespace AstraBricks.Core
 
         public int Rows { get; }
 
+        /// <summary>
+        /// Par time of the level in seconds, taken from a '; par 90' comment line. 0 when the level
+        /// does not set one, so the config value is used.
+        /// </summary>
+        public float ParTime { get; }
+
         /// <summary>Symbol per cell, row 0 is the top row.</summary>
         public int[] Symbols { get; }
 
         public LevelMask(string name, int cols, int rows, int[] symbols)
+            : this(name, cols, rows, symbols, 0f)
+        {
+        }
+
+        public LevelMask(string name, int cols, int rows, int[] symbols, float parTime)
         {
             Name = name;
             Cols = cols;
             Rows = rows;
             Symbols = symbols;
+            ParTime = parTime;
         }
 
         public int CellCount => Cols * Rows;
@@ -70,6 +92,14 @@ namespace AstraBricks.Core
                 case '.': case ' ': case '_': return SymbolEmpty;
                 case Steel: return SymbolSteel;
                 case Reinforced: return SymbolReinforced;
+                case 'H': return SymbolHard;
+                case 'S': return SymbolStable;
+                case 'I': return SymbolInvisible;
+                case 'r': return SymbolSteelRed;
+                case 'y': return SymbolSteelGold;
+                case 'g': return SymbolSteelGreen;
+                case 'b': return SymbolSteelBlue;
+                case 'p': return SymbolSteelPurple;
             }
 
             if (c >= '1' && c <= '5') return c - '0';
@@ -80,6 +110,7 @@ namespace AstraBricks.Core
         public static LevelMask Parse(string name, string text)
         {
             var rows = new List<string>();
+            float parTime = 0f;
 
             if (!string.IsNullOrEmpty(text))
             {
@@ -90,7 +121,13 @@ namespace AstraBricks.Core
                 {
                     string trimmed = line.TrimEnd();
                     if (trimmed.Length == 0) continue;
-                    if (trimmed[0] == ';' || trimmed[0] == '/') continue;
+
+                    if (trimmed[0] == ';' || trimmed[0] == '/')
+                    {
+                        if (parTime <= 0f) parTime = ParseParTime(trimmed);
+                        continue;
+                    }
+
                     rows.Add(trimmed);
                 }
             }
@@ -112,7 +149,33 @@ namespace AstraBricks.Core
                 }
             }
 
-            return new LevelMask(name, colCount, rowCount, symbols);
+            return new LevelMask(name, colCount, rowCount, symbols, parTime);
+        }
+
+        /// <summary>Seconds from a comment line like '; par 90' or '; par=90'. 0 means "not set".</summary>
+        static float ParseParTime(string comment)
+        {
+            const string key = "par";
+
+            int at = comment.IndexOf(key, System.StringComparison.OrdinalIgnoreCase);
+
+            // Only a standalone word counts: "separate" or "appear" must not be read as a par time.
+            while (at > 0 && char.IsLetter(comment[at - 1]))
+                at = comment.IndexOf(key, at + 1, System.StringComparison.OrdinalIgnoreCase);
+
+            if (at < 0) return 0f;
+
+            int i = at + key.Length;
+            while (i < comment.Length && (comment[i] == ' ' || comment[i] == '=' || comment[i] == ':' || comment[i] == '\t')) i++;
+
+            int start = i;
+            while (i < comment.Length && (char.IsDigit(comment[i]) || comment[i] == '.' || comment[i] == ',')) i++;
+            if (i <= start) return 0f;
+
+            string number = comment.Substring(start, i - start).Replace(',', '.');
+            return float.TryParse(number, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float seconds)
+                ? seconds
+                : 0f;
         }
 
         /// <summary>Exact text form of the mask, one line per row.</summary>

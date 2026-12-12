@@ -13,6 +13,21 @@ namespace AstraBricks
         Relative = 1
     }
 
+    /// <summary>
+    /// Which level of the campaign a session starts with. Kept apart from the brick grid settings, so the
+    /// level to test is found at once instead of sitting between the layout fields.
+    /// </summary>
+    [Serializable]
+    public class LevelStartSettings
+    {
+        [Tooltip("Start from the level number below instead of the saved progress. For testing: any level can be launched straight away.")]
+        public bool useLevelNumber;
+
+        [Tooltip("Level number of the campaign, counting from 1. 1 = the first level of the list, 3 = the third.")]
+        [Min(1)]
+        public int levelNumber = 1;
+    }
+
     /// <summary>Playfield size. 1 unit = 1% of the field width.</summary>
     [Serializable]
     public class FieldSettings
@@ -44,8 +59,22 @@ namespace AstraBricks
         public float topOffset = 0f;
 
         [Tooltip("Level mask: when set, the grid is built from this text instead of the row bands. " +
-                 "One line per row, '.' empty, '1'-'5' glass colours, '#' steel. Rows and columns come from the text.")]
+                 "One line per row, '.' empty, '1'-'5' glass colours, '#' steel, 'b' blue steel, " +
+                 "'H' hard, 'S' stable (comet only), 'I' invisible. Rows and columns come from the text.")]
         public TextAsset layout;
+
+        [Tooltip("Campaign levels in play order. When not empty, the level is taken from here instead of the single layout above.")]
+        public TextAsset[] levels = new TextAsset[0];
+
+        [Tooltip("Seconds before the last remaining brick crumbles by itself, so the level always ends.")]
+        public float lastBrickTimeout = 20f;
+
+        [Tooltip("Extra timeout seconds per brick above forty: tougher levels give more time.")]
+        public float lastBrickTimeoutPerBrick = 0.2f;
+
+        [Tooltip("When every brick still standing is invisible, reveal them all at once. " +
+                 "Keeps the end of a level from turning into a blind hunt.")]
+        public bool revealHiddenWhenAlone = true;
 
         [Tooltip("Brick catalogue: every type with its hierarchy number, look, strength and points.")]
         public BrickDatabase database;
@@ -176,6 +205,15 @@ namespace AstraBricks
 
         [Tooltip("Near layer drift, world units per second (planets).")]
         public Vector2 nearSpeed = new Vector2(1.1f, 0.3f);
+
+        [Tooltip("Report zoom of the planet layer: picture size multiplier. 1.35 = the planets grow by a third.")]
+        public float reportNearZoom = 1.35f;
+
+        [Tooltip("Report zoom of the nebula layer: picture size multiplier. 0.85 = the background picture shrinks.")]
+        public float reportFarZoom = 0.85f;
+
+        [Tooltip("Time to put the background back after the report, seconds. The zoom itself takes as long as the report runs.")]
+        public float reportZoomTime = 0.5f;
     }
 
     /// <summary>How the score digits chase a new value.</summary>
@@ -241,6 +279,15 @@ namespace AstraBricks
         public float debuffShakeFrequency = 35f;
     }
 
+    /// <summary>How pickups are rolled.</summary>
+    public enum PickupDropMode
+    {
+        /// <summary>Rolled per broken brick by dropChance.</summary>
+        Chance = 0,
+        /// <summary>Guaranteed pickup every few broken bricks, with a random gap.</summary>
+        EveryNBlocks = 1
+    }
+
     /// <summary>How buffs and debuffs drop and fall.</summary>
     [Serializable]
     public class PickupSettings
@@ -248,9 +295,20 @@ namespace AstraBricks
         [Tooltip("Pickup catalogue: every buff and debuff with its numbers and look.")]
         public PickupDatabase database;
 
+        [Tooltip("Chance mode rolls every broken brick. EveryNBlocks mode drops one pickup per random gap of bricks.")]
+        public PickupDropMode dropMode = PickupDropMode.EveryNBlocks;
+
         [Range(0f, 1f)]
-        [Tooltip("Chance that a broken brick drops a pickup. 0 = never, 1 = every brick.")]
+        [Tooltip("Chance that a broken brick drops a pickup in Chance mode. 0 = never, 1 = every brick.")]
         public float dropChance = 0.15f;
+
+        [Min(1)]
+        [Tooltip("Smallest number of broken bricks between two pickups in EveryNBlocks mode.")]
+        public int blocksBetweenMin = 5;
+
+        [Min(1)]
+        [Tooltip("Largest number of broken bricks between two pickups in EveryNBlocks mode.")]
+        public int blocksBetweenMax = 10;
 
         [Tooltip("Smallest speed a token pops out with, units per second.")]
         public float launchSpeedMin = 22f;
@@ -312,13 +370,28 @@ namespace AstraBricks
 
         [Tooltip("A debuff is caught by the paddle. Empty clips = silent.")]
         public Sound debuffPickup = new Sound();
+
+        [Tooltip("Ball bounces off a steel brick. It is a bounce, not a break hit, so the brick keeps its strength.")]
+        public Sound steelBlockHit = new Sound();
+
+        [Tooltip("The first hit on an invisible brick: it shows up. Later hits use the glass sound.")]
+        public Sound invisibleBlockReveal = new Sound();
+
+        [Tooltip("Fireball explosion: played once per blast.")]
+        public Sound explosion = new Sound();
+
+        [Tooltip("Level lost: the last life is gone. The level restarts after the clip finishes.")]
+        public Sound lose = new Sound();
+
+        [Tooltip("Level report counter: a loop that ticks while the points count up.")]
+        public Sound scoreCounter = new Sound { volume = 0.3f };
     }
 
     /// <summary>Session recording used to calibrate the level simulator against real play.</summary>
     [Serializable]
     public class TelemetrySettings
     {
-        [Tooltip("Record a session file while playing. Editor and development builds only.")]
+        [Tooltip("Record a session file while playing. Works in any build: switch it off before a store release.")]
         public bool enabled = true;
 
         [Tooltip("Folder for session files. Empty = persistent data folder / Telemetry.")]
@@ -333,8 +406,72 @@ namespace AstraBricks
     }
 
     /// <summary>
-    /// Single source of truth for gameplay tuning: field, bricks, paddle, ball, background, score, sounds.
-    /// Lives in Assets/Config/GameConfig.asset and is edited in the inspector.
+    /// Level countdown in the middle of the top edge. The time itself lives in RatingSettings.
+    /// Font, colour and outline come from the score style, so the clock reads as part of the same HUD;
+    /// only the place, the size and the warning colour are its own.
+    /// </summary>
+    [Serializable]
+    public class ClockSettings
+    {
+        [Tooltip("Show the countdown.")]
+        public bool show = true;
+
+        [Tooltip("Place of the clock from the middle of the top edge of the canvas, canvas units.")]
+        public Vector2 offset = new Vector2(0f, -60f);
+
+        [Tooltip("Format: {0} = minutes, {1} = seconds.")]
+        public string format = "{0}:{1:00}";
+
+        [Tooltip("Font size of the clock, canvas units.")]
+        public float fontSize = 56f;
+
+        [Tooltip("Font of the clock. Empty = the TMP default font.")]
+        public TMP_FontAsset font;
+
+        [Tooltip("Colour of the clock when the time is nearly out.")]
+        public Color warningColor = new Color(1f, 0.3f, 0.3f, 1f);
+
+        [Tooltip("The clock turns to the warning colour with this many seconds left. 0 = it never turns.")]
+        public float warningSeconds = 30f;
+    }
+
+    /// <summary>Stars for a finished level: what earns them and how long the result stays on screen.</summary>
+    [Serializable]
+    public class RatingSettings
+    {
+        [Tooltip("Rate finished levels with stars. Off = the level just moves on.")]
+        public bool enabled = true;
+
+        [Tooltip("Par time in seconds for levels that do not set their own. A level sets it with a '; par 90' comment line in its mask.")]
+        public float parTimeSeconds = 90f;
+
+        [Tooltip("Time the level gives, seconds. The clock counts down from here; a level that runs out of time " +
+                 "still plays to the end, it just earns no time bonus.")]
+        public float levelTimeSeconds = 300f;
+
+        [Tooltip("Points for every whole second left on the clock at the finish. 0 = no time bonus.")]
+        public int pointsPerSecondLeft = 1;
+
+        [Tooltip("One star for finishing, one for finishing without losing a ball, one for finishing inside the par time.")]
+        public bool starForNoBallLoss = true;
+
+        [Tooltip("Points the brief report adds for every life left at the finish.")]
+        public int pointsPerLife = 100;
+
+        [Tooltip("How long the result stays on screen before the next level loads, seconds.")]
+        public float resultDelay = 1.8f;
+
+        [Tooltip("How long to wait for falling pickups to leave the field before the briefing, seconds.")]
+        public float buffWaitTimeout = 6f;
+
+        [Tooltip("Wipe the saved progress once on every launch, so a session always starts a fresh campaign. Temporary switch for the current build; off = the campaign continues where it stopped.")]
+        public bool resetProgressOnLaunch = true;
+
+        [Tooltip("Grace before the finish starts looking for falling pickups, seconds. The drop of the last brick is spawned after its break wobble, so without it the report opens too early.")]
+        public float buffSpawnGrace = 0.25f;
+    }
+
+    /// <summary>Lives in Assets/Config/GameConfig.asset and is edited in the inspector.
     /// Values are read every frame, so they can be changed live in Play mode.
     /// Sections are nested serializable classes, so the inspector shows them as foldouts.
     /// </summary>
@@ -343,6 +480,9 @@ namespace AstraBricks
     {
         [Tooltip("Playfield size and walls.")]
         public FieldSettings field = new FieldSettings();
+
+        [Tooltip("Which level the session starts with.")]
+        public LevelStartSettings startLevel = new LevelStartSettings();
 
         [Tooltip("Brick grid layout and points.")]
         public BrickSettings bricks = new BrickSettings();
@@ -364,6 +504,13 @@ namespace AstraBricks
 
         [Tooltip("Score rolling and text look.")]
         public ScoreSettings score = new ScoreSettings();
+
+        [Tooltip("Level countdown: where it sits, how it looks and when it warns.")]
+        public ClockSettings clock = new ClockSettings();
+
+
+        [Tooltip("Stars earned for finishing a level.")]
+        public RatingSettings rating = new RatingSettings();
 
         [Tooltip("Game sounds.")]
         public SoundSettings sounds = new SoundSettings();

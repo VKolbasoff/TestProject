@@ -44,12 +44,18 @@ namespace AstraBricks
         [Tooltip("Extra coverage in tiles around the view, so the quad always fills the screen.")]
         public float overscanTiles = 1f;
 
+        [Tooltip("Texture zoom used by effects: 1 = as set, above 1 = the picture grows, below 1 = shrinks. Driven by BackgroundFocus.")]
+        public float textureZoom = 1f;
+
         SpriteRenderer sr;
         Material runtimeMaterial;
         float spriteW = 1f;
         float spriteH = 1f;
         Vector2 lastTiling = new Vector2(-1f, -1f);
         Vector3 lastScale = Vector3.zero;
+
+        /// <summary>Accumulated texture travel, so a zoom change never shifts the picture.</summary>
+        Vector2 phase;
 
         float TileW => spriteW * Mathf.Max(0.0001f, tileScale);
         float TileH => spriteH * Mathf.Max(0.0001f, tileScale);
@@ -127,17 +133,27 @@ namespace AstraBricks
             var material = RenderMaterial;
             if (material == null) return;
 
-            float t = Time.unscaledTime;
-            if (t <= 0f) return;
+            // One repeat of the texture covers TileW * zoom world units, so the zoom slows the drift down.
+            float zoom = Mathf.Max(0.01f, textureZoom);
+            float tileW = Mathf.Max(0.0001f, TileW * zoom);
+            float tileH = Mathf.Max(0.0001f, TileH * zoom);
 
-            float tileW = Mathf.Max(0.0001f, TileW);
-            float tileH = Mathf.Max(0.0001f, TileH);
+            // Travel accumulates instead of being read off the clock: the day the zoom changes,
+            // the picture keeps its place instead of jumping to another phase.
+            float dt = Time.unscaledDeltaTime;
+            phase.x = Mathf.Repeat(phase.x + speed.x * dt / tileW, 1f);
+            phase.y = Mathf.Repeat(phase.y + speed.y * dt / tileH, 1f);
 
             // Minus: with a positive speed the picture drifts right, as it did when the object moved.
-            // One texture repeat equals one tile, so wrapping the UV at 1 is seamless.
-            var offset = new Vector2(
-                Mathf.Repeat(-speed.x * t / tileW, 1f),
-                Mathf.Repeat(-speed.y * t / tileH, 1f));
+            // The half-of-the-change correction keeps the zoom growing out of the middle of the quad:
+            // without it the picture would crawl towards the top right, because UV space starts
+            // in the bottom left corner, not in the centre.
+            var tiling = material.GetTextureScale(MainTexId);
+            var centre = new Vector2(
+                tiling.x * (zoom - 1f) * 0.5f,
+                tiling.y * (zoom - 1f) * 0.5f);
+
+            var offset = new Vector2(-phase.x + centre.x, -phase.y + centre.y);
 
             var current = material.GetTextureOffset(MainTexId);
             if (Mathf.Abs(current.x - offset.x) < 0.0000005f &&
@@ -172,8 +188,10 @@ namespace AstraBricks
                 transform.localScale = scale;
             }
 
-            // How many texture repeats fit into the quad: each repeat stays exactly one tile wide.
-            var tiling = new Vector2(worldW / tileW, worldH / tileH);
+            // How many texture repeats fit into the quad: each repeat stays one tile wide.
+            // The zoom is a UV multiplier, so the quad itself is left alone.
+            float zoom = Mathf.Max(0.01f, textureZoom);
+            var tiling = new Vector2(worldW / (tileW * zoom), worldH / (tileH * zoom));
 
             var material = RenderMaterial;
             if (material == null) return;

@@ -17,69 +17,148 @@ MonoBehaviour:
     material: 0
     color: 0
     sprite: {fileID: 1665465990092539576, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 1
     breakShakeDuration: 0.04
     points: 10
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
   - number: 2
     material: 0
     color: 1
     sprite: {fileID: -7592011161692912257, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 1
     breakShakeDuration: 0.06
     points: 10
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
   - number: 3
     material: 0
     color: 2
     sprite: {fileID: -2331487442121180708, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 1
     breakShakeDuration: 0.08
     points: 10
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
   - number: 4
     material: 0
     color: 3
     sprite: {fileID: 9066474915820893219, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 1
-    breakShakeDuration: 0.10
+    breakShakeDuration: 0.1
     points: 10
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
   - number: 5
     material: 0
     color: 4
     sprite: {fileID: 3277390923228271157, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 1
     breakShakeDuration: 0.12
     points: 10
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
   - number: 6
     material: 1
     color: 0
     sprite: {fileID: -7822476002750848058, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 2
     breakShakeDuration: 0.12
     points: 15
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
   - number: 7
     material: 1
     color: 1
     sprite: {fileID: -1746070216214848623, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 2
     breakShakeDuration: 0.12
     points: 15
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
   - number: 8
     material: 1
     color: 2
     sprite: {fileID: 4429004797441216711, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 2
     breakShakeDuration: 0.12
     points: 15
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
   - number: 9
     material: 1
     color: 3
     sprite: {fileID: -3200164634559815099, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 2
     breakShakeDuration: 0.12
     points: 15
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
   - number: 10
     material: 1
     color: 4
     sprite: {fileID: -5465627714812437220, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
     hits: 2
     breakShakeDuration: 0.12
     points: 15
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
+  - number: 11
+    material: 1
+    color: 1
+    sprite: {fileID: -1639387826, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages:
+    - {fileID: -1639387826, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    - {fileID: 361308624, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    - {fileID: -648426694, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    - {fileID: 103567712, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 4
+    breakShakeDuration: 0.12
+    points: 40
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 1
+  - number: 12
+    material: 1
+    color: 3
+    sprite: {fileID: 68128875895548381, guid: b7d476ba2c554744a8dc750e85ff9dbd, type: 3}
+    stages: []
+    hits: 1
+    breakShakeDuration: 0.12
+    points: 100
+    stable: 1
+    cometProof: 1
+    steadyOnHit: 0
+  - number: 13
+    material: 0
+    color: 4
+    sprite: {fileID: 5635184895414706622, guid: 8b6e213070e073e4eb889ca8041580ef, type: 3}
+    stages:
+    - {fileID: 0}
+    - {fileID: 5635184895414706622, guid: 8b6e213070e073e4eb889ca8041580ef, type: 3}
+    hits: 2
+    breakShakeDuration: 0.12
+    points: 30
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0

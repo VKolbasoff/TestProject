@@ -63,7 +63,7 @@ namespace AstraBricks.Simulation.EditorTools
             {
                 Dt = 1f / 60f,
                 MaxSeconds = 600f,
-                LivesLimit = 3,
+                // LivesLimit is left at the runner default, so the life budget lives in one place only.
                 UseParallel = true
             };
 

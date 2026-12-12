@@ -16,12 +16,22 @@ MonoBehaviour:
     width: 100
     height: 170
     wallThickness: 2
+  startLevel:
+    useLevelNumber: 1
+    levelNumber: 1
   bricks:
     columns: 10
     rows: 15
     height: 5
-    topOffset: 15
+    topOffset: 20
     layout: {fileID: 4900000, guid: eaaf072e4e13a584592a0beaa0edc7b3, type: 3}
+    levels:
+    - {fileID: 4900000, guid: eaaf072e4e13a584592a0beaa0edc7b3, type: 3}
+    - {fileID: 4900000, guid: 2df02868a47b66a4586ddba52cab1c22, type: 3}
+    - {fileID: 4900000, guid: 3b4c43e76bbb9f8da7c09e033a47c661, type: 3}
+    lastBrickTimeout: 20
+    lastBrickTimeoutPerBrick: 0.2
+    revealHiddenWhenAlone: 1
     database: {fileID: 11400000, guid: 7b3d1e4c9a2f48d6be51c0f83a7d29e4, type: 2}
     hitShake: 0.7
     hitShakeDuration: 0.2
@@ -37,12 +47,12 @@ MonoBehaviour:
     controlMode: 0
     swipeSensitivity: 30
     keyboardSpeed: 120
-    followTime: 0.05
-    maxCatchUpSpeed: 300
+    followTime: 0.03
+    maxCatchUpSpeed: 400
     boundDirection: 65
-    hitDipMin: 0.2
-    hitDipMax: 0.4
-    hitReturnTime: 0.22
+    hitDipMin: 0.3
+    hitDipMax: 0.7
+    hitReturnTime: 0.3
     buffBarSprite: {fileID: 5940338174261589571, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     debuffBarSprite: {fileID: -4706461287732021786, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     barHeight: 1
@@ -62,15 +72,21 @@ MonoBehaviour:
   background:
     farSpeed: {x: 0.1, y: -0.3}
     nearSpeed: {x: 0.3, y: 0.1}
+    reportNearZoom: 1.2
+    reportFarZoom: 0.75
+    reportZoomTime: 0.5
   pickups:
     database: {fileID: 11400000, guid: c41a7e2d5b6f4a3e9d8c2b1f0a5e7d63, type: 2}
+    dropMode: 1
     dropChance: 0.5
+    blocksBetweenMin: 2
+    blocksBetweenMax: 2
     launchSpeedMin: 22
     launchSpeedMax: 30
     launchAngle: 14
     gravity: 70
     wallBounce: 0.7
-    size: 6
+    size: 12
   camera:
     debuffShakeAmount: 1.5
     debuffShakeDuration: 0.3
@@ -90,6 +106,25 @@ MonoBehaviour:
       outlineColor: {r: 0.03163936, g: 0.062425304, b: 0.745283, a: 1}
       outlineSoftness: 0.389
       faceDilate: 0.17
+  clock:
+    show: 1
+    offset: {x: 0, y: -90}
+    format: '{0}:{1:00}'
+    fontSize: 50
+    font: {fileID: 11400000, guid: 15512fc43ab0a6a4097e12592e75aa43, type: 2}
+    warningColor: {r: 0.03137255, g: 0.0627451, b: 0.74509805, a: 1}
+    warningSeconds: 30
+  rating:
+    enabled: 1
+    parTimeSeconds: 90
+    levelTimeSeconds: 300
+    pointsPerSecondLeft: 1
+    starForNoBallLoss: 1
+    pointsPerLife: 100
+    resultDelay: 2.2
+    buffWaitTimeout: 6
+    resetProgressOnLaunch: 1
+    buffSpawnGrace: 0.25
   sounds:
     paddleHit:
       clips:
@@ -112,6 +147,31 @@ MonoBehaviour:
       - {fileID: 8300000, guid: a850ff2baec8a3f48a964ed6cddcb8fb, type: 3}
       volume: 0.9
       pitchRandom: 0.03
+    steelBlockHit:
+      clips:
+      - {fileID: 8300000, guid: d06659a45cb35b949bc3d52aec5aa200, type: 3}
+      volume: 0.9
+      pitchRandom: 0.04
+    invisibleBlockReveal:
+      clips:
+      - {fileID: 8300000, guid: 015b58d1877c2e2409ba020ff86974b4, type: 3}
+      volume: 0.9
+      pitchRandom: 0.03
+    explosion:
+      clips:
+      - {fileID: 8300000, guid: 6daa69e7df20a3f469f110d221852eec, type: 3}
+      volume: 1
+      pitchRandom: 0.06
+    lose:
+      clips:
+      - {fileID: 8300000, guid: 8c970d00b14e0e644ada7844da861ded, type: 3}
+      volume: 1
+      pitchRandom: 0
+    scoreCounter:
+      clips:
+      - {fileID: 8300000, guid: bfe5b61d0b123e3abb0fd6762a09a78a, type: 3}
+      volume: 0.3
+      pitchRandom: 0
   telemetry:
     enabled: 1
     directory: 

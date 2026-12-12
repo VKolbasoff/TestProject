@@ -99,6 +99,27 @@ namespace AstraBricks.Simulation
             };
         }
 
-        public static AgentProfile[] All() => new[] { Robot(), Expert(), Average(), Rookie() };
+        /// <summary>
+        /// Calibrated against real Android sessions: no reaction delay (the thumb is fast),
+        /// but a much wider aim spread than on a mouse. Measured p90 paddle-to-ball offset was
+        /// 30 units against 4.7 on PC, and the player lost a ball every ~25 seconds.
+        /// </summary>
+        public static AgentProfile Phone(float jitter = 30f)
+        {
+            return new AgentProfile
+            {
+                Name = "phone",
+                ReactionTime = 0f,
+                AimError = 0f,
+                AimNoise = 2f,
+                AimJitter = jitter,
+                JitterPeriod = 0.20f,
+                BrickAim = true,
+                ThinkInterval = 0.20f,
+                Rigid = false
+            };
+        }
+
+        public static AgentProfile[] All() => new[] { Robot(), Expert(), Average(), Rookie(), Phone() };
     }
 }

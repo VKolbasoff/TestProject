@@ -39,7 +39,7 @@ namespace AstraBricks.Core
                 WallThickness = 2f,
 
                 BallRadius = 2.5f,
-                BallSpeed = 80f,
+                BallSpeed = 100f,
                 MaxDeviation = 0.9f,
                 RandomDeviation = 0.1f,
                 StartAngleSpread = 5f,
@@ -48,11 +48,11 @@ namespace AstraBricks.Core
                 PaddleHeight = 5f,
                 PaddleHeightAboveBottom = 12f,
                 PaddleBoundAngle = 65f,
-                PaddleFollowTime = 0.05f,
+                PaddleFollowTime = 0.03f,
                 PaddleMaxCatchUpSpeed = 300f,
 
                 BrickHeight = 5f,
-                BrickTopOffset = 10f
+                BrickTopOffset = 15f
             };
         }
 

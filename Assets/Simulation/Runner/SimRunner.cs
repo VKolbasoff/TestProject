@@ -15,7 +15,12 @@ namespace AstraBricks.Simulation
         /// <summary>Hard time limit per run, seconds. Protects against a ball looping in a corridor.</summary>
         public float MaxSeconds = 600f;
 
-        /// <summary>Balls lost before the run counts as failed.</summary>
+        /// <summary>
+        /// Balls lost before the run counts as failed. Mirrors the game: every level starts with
+        /// LifeTracker.startLives = 3, buffs can raise the count up to maxLives = 10.
+        /// The simulator models no pickups, so 3 is the honest budget; raise it to 10 to measure
+        /// how many lives a weak player would actually need on a level.
+        /// </summary>
         public int LivesLimit = 3;
 
         /// <summary>Use all cores. Turn off for deterministic profiling.</summary>
@@ -97,7 +102,9 @@ namespace AstraBricks.Simulation
                     if (stall > maxStall) maxStall = stall;
                 }
 
-                if (world.Grid.AliveCount == 0)
+                // The level is won when nothing breakable is left, exactly like the game: stable bricks
+                // survive every ball on purpose, so waiting for them would always end in a timeout.
+                if (world.Grid.BreakableAlive == 0)
                 {
                     win = true;
                     break;

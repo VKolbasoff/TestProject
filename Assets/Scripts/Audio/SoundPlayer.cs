@@ -15,6 +15,7 @@ namespace AstraBricks
         public GameConfig config;
 
         AudioSource source;
+        AudioSource loop;
 
         /// <summary>Player in the scene, or null when the scene has none.</summary>
         public static SoundPlayer Current
@@ -33,6 +34,12 @@ namespace AstraBricks
             source = GetComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 0f;
+
+            // A second source for sounds that run until they are stopped, like the score counter.
+            loop = gameObject.AddComponent<AudioSource>();
+            loop.playOnAwake = false;
+            loop.loop = true;
+            loop.spatialBlend = 0f;
 
             current = this;
         }
@@ -65,17 +72,85 @@ namespace AstraBricks
             Play(Cfg.sounds.debuffPickup);
         }
 
-        /// <summary>Plays one random clip of the set with a small random pitch, so repeats do not sound mechanical.</summary>
-        public void Play(Sound sound)
+        /// <summary>Ball bounces off a steel brick. The hit does not damage it.</summary>
+        public void PlaySteelBlockHit()
         {
-            if (sound == null || sound.clips == null || sound.clips.Length == 0 || source == null) return;
+            Play(Cfg.sounds.steelBlockHit);
+        }
+
+        /// <summary>First hit on an invisible brick: it becomes visible.</summary>
+        public void PlayInvisibleReveal()
+        {
+            Play(Cfg.sounds.invisibleBlockReveal);
+        }
+
+        /// <summary>Fireball blast. Played once per explosion, not once per brick inside it.</summary>
+        public void PlayExplosion()
+        {
+            Play(Cfg.sounds.explosion);
+        }
+
+        /// <summary>Level lost. Returns the clip length, so the caller can let it play out before a reload.</summary>
+        public float PlayLose()
+        {
+            return Play(Cfg.sounds.lose);
+        }
+
+        /// <summary>Score counter of the level report: ticks until <see cref="StopLoop"/> is called.</summary>
+        public void PlayCounterLoop()
+        {
+            PlayLoop(Cfg.sounds.scoreCounter);
+        }
+
+        /// <summary>Silences the counter loop.</summary>
+        public void StopCounterLoop()
+        {
+            StopLoop();
+        }
+
+        /// <summary>
+        /// Starts a sound that keeps going until <see cref="StopLoop"/>: a loop needs its own source,
+        /// one-shot sounds must not be cut short by it. A sound without clips is a no-op.
+        /// </summary>
+        public void PlayLoop(Sound sound)
+        {
+            if (loop == null) return;
+
+            loop.Stop();
+
+            if (sound == null || sound.clips == null || sound.clips.Length == 0) return;
 
             var clip = sound.clips[Random.Range(0, sound.clips.Length)];
             if (clip == null) return;
 
+            loop.clip = clip;
+            loop.volume = Mathf.Clamp01(sound.volume);
+            loop.pitch = 1f;
+            loop.Play();
+        }
+
+        /// <summary>Silences the looping sound. Safe to call when nothing is playing.</summary>
+        public void StopLoop()
+        {
+            if (loop != null) loop.Stop();
+        }
+
+        /// <summary>
+        /// Plays one random clip of the set with a small random pitch, so repeats do not sound mechanical.
+        /// Returns the length of the clip that started, 0 when nothing was played.
+        /// </summary>
+        public float Play(Sound sound)
+        {
+            if (sound == null || sound.clips == null || sound.clips.Length == 0 || source == null) return 0f;
+
+            var clip = sound.clips[Random.Range(0, sound.clips.Length)];
+            if (clip == null) return 0f;
+
             float spread = Mathf.Max(0f, sound.pitchRandom);
             source.pitch = 1f + Random.Range(-spread, spread);
             source.PlayOneShot(clip, Mathf.Clamp01(sound.volume));
+
+            return clip.length;
         }
     }
 }

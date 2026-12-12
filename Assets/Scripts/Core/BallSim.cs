@@ -29,6 +29,12 @@ namespace AstraBricks.Core
         public Vec2 Direction = Vec2.Up;
         public bool Lost;
 
+        /// <summary>Piercing balls break the brick and fly through instead of bouncing off.</summary>
+        public bool Piercing;
+
+        /// <summary>Fireballs blow up the brick and its neighbours, then fly on.</summary>
+        public bool Fireball;
+
         public readonly Rng Rng;
 
         /// <summary>Bricks hit during the last step.</summary>
@@ -37,6 +43,9 @@ namespace AstraBricks.Core
         public int PaddleHits { get; private set; }
 
         public int WallHits { get; private set; }
+
+        /// <summary>Bounces off a steel brick this step. Such a bounce does no damage, it only repels the ball.</summary>
+        public int SteelHits { get; private set; }
 
         public BallSim(Rng rng)
         {
@@ -52,8 +61,9 @@ namespace AstraBricks.Core
             BrickHitCount = 0;
             PaddleHits = 0;
             WallHits = 0;
+            SteelHits = 0;
             Direction = Vec2.Up;
-            Position = new Vec2(world.Paddle.X, world.Paddle.TopEdgeY + world.Field.BallRadius);
+            Position = new Vec2(world.Paddle.X, world.Paddle.TopEdgeY + world.Field.BallRadius + Skin);
         }
 
         /// <summary>Puts the ball on the paddle and sends it up within the configured angle spread.</summary>
@@ -75,6 +85,7 @@ namespace AstraBricks.Core
             BrickHitCount = 0;
             PaddleHits = 0;
             WallHits = 0;
+            SteelHits = 0;
 
             if (Lost || dt <= 0f) return;
 
@@ -205,7 +216,30 @@ namespace AstraBricks.Core
 
                     case 3:
                     {
-                        bool broke = grid.HitCell(bestCell);
+                        // Steel protection. A comet proof brick bounces the comet ball only, so a normal
+                        // ball still wears it down hit by hit; a stable brick bounces every ball.
+                        // No pickup opens either of them yet: see Docs/Design/TODO_AstraBricks.md.
+                        bool blocked = grid.IsStable(bestCell) || (grid.IsCometProof(bestCell) && Piercing);
+
+                        if (blocked)
+                        {
+                            SteelHits++;
+                            Direction = Vec2.Reflect(Direction, bestNormal).Normalized;
+                            ApplyDeviation(field);
+                            Position += bestNormal * Skin;
+                            break;
+                        }
+
+                        if (Fireball)
+                        {
+                            ExplodeAt(grid, bestCell);
+                            Direction = Vec2.Reflect(Direction, bestNormal).Normalized;
+                            ApplyDeviation(field);
+                            Position += bestNormal * Skin;
+                            break;
+                        }
+
+                        bool broke = Piercing ? grid.KillCell(bestCell) : grid.HitCell(bestCell);
 
                         if (BrickHitCount < brickHits.Length)
                         {
@@ -214,8 +248,12 @@ namespace AstraBricks.Core
                             BrickHitCount++;
                         }
 
-                        Direction = Vec2.Reflect(Direction, bestNormal).Normalized;
-                        ApplyDeviation(field);
+                        if (!Piercing)
+                        {
+                            Direction = Vec2.Reflect(Direction, bestNormal).Normalized;
+                            ApplyDeviation(field);
+                        }
+
                         Position += bestNormal * Skin;
                         break;
                     }
@@ -223,19 +261,55 @@ namespace AstraBricks.Core
             }
         }
 
+        /// <summary>Destroys the brick and its eight neighbours, the fireball blast.</summary>
+        void ExplodeAt(LevelGrid grid, int cell)
+        {
+            int col = grid.ColOf(cell);
+            int row = grid.RowOf(cell);
+
+            for (int dr = -1; dr <= 1; dr++)
+            {
+                for (int dc = -1; dc <= 1; dc++)
+                {
+                    int c = col + dc;
+                    int r = row + dr;
+                    if (c < 0 || c >= grid.Cols || r < 0 || r >= grid.Rows) continue;
+
+                    int index = grid.IndexOf(c, r);
+                    if (!grid.IsAlive(index)) continue;
+
+                    // The blast does not touch bricks that only the missing special buff may open.
+                    if (grid.IsStable(index) || grid.IsCometProof(index)) continue;
+
+                    grid.KillCell(index);
+
+                    if (BrickHitCount >= brickHits.Length) continue;
+
+                    brickHits[BrickHitCount].Index = index;
+                    brickHits[BrickHitCount].Broke = true;
+                    BrickHitCount++;
+                }
+            }
+        }
+
         /// <summary>Horizontal guard and random spread applied after every brick bounce, as in the game.</summary>
         void ApplyDeviation(in FieldParams field)
         {
-            if (Math.Abs(Direction.X) > field.MaxDeviation)
-            {
-                Direction = new Vec2(Direction.X, Direction.Y - (1f - field.MaxDeviation)).Normalized;
-            }
-
-            float rnd = Direction.X > 0f
-                ? Rng.Range(0f, field.RandomDeviation)
-                : Rng.Range(-field.RandomDeviation, 0f);
-
+            // Random spread first, so the guard below always has the last word on the angle.
+            // The sign is symmetric: an angle that only ever flattens would end in a sideways run.
+            float rnd = Rng.Range(-field.RandomDeviation, field.RandomDeviation);
             Direction = new Vec2(Direction.X + rnd, Direction.Y - rnd).Normalized;
+
+            // Horizontal guard: past the limit the horizontal part is cut back to it and the vertical
+            // part is rebuilt from the unit circle, so the ball always leaves steeper than it came.
+            float limit = Math.Max(0f, Math.Min(1f, field.MaxDeviation));
+            if (Math.Abs(Direction.X) > limit)
+            {
+                float xSign = Direction.X < 0f ? -1f : 1f;
+                float ySign = Direction.Y < 0f ? -1f : 1f;
+                float vertical = (float)Math.Sqrt(Math.Max(0.0, 1.0 - limit * limit));
+                Direction = new Vec2(xSign * limit, ySign * vertical);
+            }
         }
 
         /// <summary>

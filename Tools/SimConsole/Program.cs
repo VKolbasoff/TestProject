@@ -57,7 +57,7 @@ namespace AstraBricks.SimConsole
             {
                 Dt = 1f / 60f,
                 MaxSeconds = 600f,
-                LivesLimit = 3,
+                LivesLimit = 50,
                 UseParallel = true
             };
 

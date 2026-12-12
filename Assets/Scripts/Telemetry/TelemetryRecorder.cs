@@ -70,14 +70,13 @@ namespace AstraBricks
             active = true;
         }
 
-        /// <summary>Recording is a development tool: it is compiled out of a release player.</summary>
+        /// <summary>
+        /// Recording works in any build and is switched by GameConfig.telemetry.enabled.
+        /// Keep the flag off in a store release: the recorder writes a file every session.
+        /// </summary>
         static bool IsSupported()
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
             return true;
-#else
-            return false;
-#endif
         }
 
         void LateUpdate()
@@ -115,7 +114,7 @@ namespace AstraBricks
             line.Append('}');
             WriteLine();
 
-            if (!levelCompleted && ball != null && ball.BricksLeft == 0)
+            if (!levelCompleted && ball != null && ball.BreakableLeft == 0)
             {
                 levelCompleted = true;
                 WriteEvent("clear", "hits", hits, "attempts", attempts);
@@ -321,6 +320,17 @@ namespace AstraBricks
         void OnApplicationQuit()
         {
             Stop();
+        }
+
+        /// <summary>Phones suspend apps without a quit: flush, so nothing is lost on a swipe-away.</summary>
+        void OnApplicationPause(bool paused)
+        {
+            if (paused && writer != null) writer.Flush();
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused && writer != null) writer.Flush();
         }
 
         void Stop()

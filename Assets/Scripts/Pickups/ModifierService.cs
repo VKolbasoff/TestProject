@@ -74,6 +74,20 @@ namespace AstraBricks
                 return;
             }
 
+            if (definition.target == PickupTarget.AddLife)
+            {
+                var lives = LifeTracker.Current;
+                if (lives != null) lives.Add(Mathf.Max(1, definition.amount));
+                return;
+            }
+
+            if (definition.target == PickupTarget.RemoveLife)
+            {
+                var lives = LifeTracker.Current;
+                if (lives != null) lives.Spend();
+                return;
+            }
+
             for (int i = 0; i < active.Count; i++)
             {
                 if (active[i].definition != null && active[i].definition.number == definition.number)
@@ -91,6 +105,24 @@ namespace AstraBricks
 
         /// <summary>Combined multiplier for the ball speed: 1 = unchanged.</summary>
         public float BallSpeedMultiplier => Product(PickupTarget.BallSpeed);
+
+        /// <summary>Combined multiplier for the points awarded per brick: 1 = unchanged.</summary>
+        public float ScoreMultiplier => Product(PickupTarget.ScoreMultiplier);
+
+        /// <summary>Combined multiplier for the ball radius: 1 = unchanged.</summary>
+        public float BallSizeMultiplier => Product(PickupTarget.BallSize);
+
+        /// <summary>True while an effect of this kind is running.</summary>
+        public bool IsActive(PickupTarget target)
+        {
+            for (int i = 0; i < active.Count; i++)
+            {
+                var definition = active[i].definition;
+                if (definition != null && definition.target == target) return true;
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// Fill 0..1 of the bar of the given sign: taken from the effect that expires last,

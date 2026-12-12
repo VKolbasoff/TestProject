@@ -3,6 +3,9 @@ guid: e49c0ebfaffd5404cb70f1f5370ce38f
 TextureImporter:
   internalIDToNameTable:
   - first:
+      213: -1639387826
+    second: type_01_concrete
+  - first:
       213: 9066474915820893219
     second: type_01_glass_blue
   - first:
@@ -87,7 +90,7 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 2
   spriteExtrude: 1
-  spriteMeshType: 1
+  spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 10.8
@@ -473,16 +476,16 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: GameAtlas_0
+      name: pickup_increase_bat
       rect:
         serializedVersion: 2
         x: 0
-        y: 806
-        width: 363
-        height: 186
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 100, y: 0, z: 100, w: 0}
+        y: 767
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5167256, y: 0.47388712}
+      border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
@@ -495,89 +498,397 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: GameAtlas_1
+      name: pickup_fast_ball
       rect:
         serializedVersion: 2
-        x: 212
-        y: 223
-        width: 4
-        height: 13
+        x: 0
+        y: 895
+        width: 128
+        height: 128
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: dd949415e4c9e454e881a2d94018773e
-      internalID: 1042929989
+      spriteID: d4339f68aaa3a2a47ab2964a28f8b0fb
+      internalID: -477347518
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: GameAtlas_2
+      name: screen_border
       rect:
         serializedVersion: 2
-        x: 199
-        y: 233
-        width: 25
-        height: 6
+        x: 1016
+        y: 1
+        width: 6
+        height: 27
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8ae7757f4f24ff342b583d76a7557136
-      internalID: -1159288932
+      spriteID: bde247d0f106a0c47a232597d3331fa6
+      internalID: -22789562
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: GameAtlas_3
+      name: debuff_narrow_bat
       rect:
         serializedVersion: 2
-        x: 134
-        y: 230
-        width: 135
-        height: 52
+        x: 128
+        y: 892
+        width: 133
+        height: 132
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 4b211b0191590b84ebe05a51a6eaa8e1
-      internalID: -1490905583
+      spriteID: e22400ad777654540a644882f30fdf19
+      internalID: -1710471786
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: GameAtlas_4
+      name: debuff_small_ball
       rect:
         serializedVersion: 2
-        x: 316
-        y: 159
-        width: 104
-        height: 111
+        x: 261
+        y: 892
+        width: 132
+        height: 132
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e41ac974fe5bf784289f4d472440f3ff
-      internalID: 724645209
+      spriteID: 46455810a202a6a4181e38d0d981296a
+      internalID: -1392012186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: debuff_life_down
+      rect:
+        serializedVersion: 2
+        x: 393
+        y: 892
+        width: 133
+        height: 132
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0117860b1bbca54db02d16a3ae00a90
+      internalID: 1089542925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_fireball
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 761
+        width: 133
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 14437e4ba71212e41a8efa0d45e3f8e3
+      internalID: -168287690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_three_ball
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 761
+        width: 131
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e376a78dc90f3854d8acbbb9081df27f
+      internalID: 1103519219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_extra_life
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 761
+        width: 131
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b97ff0f0c8bc1df47b9037c8dadae9d2
+      internalID: 1899675949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_comet_ball
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 761
+        width: 131
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8a4f788646070c14c8c6be0c35a657d6
+      internalID: 1894648035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_slow_ball
+      rect:
+        serializedVersion: 2
+        x: 654
+        y: 761
+        width: 132
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7021d3f609f53054ab60311299228ab1
+      internalID: -726825954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: star_bkg
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 331
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0fdaea522e2db74eac3179d1087a827
+      internalID: -1396328087
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: star
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 332
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ee91ae870f15bfd4ba794ac09d883ede
+      internalID: 157771544
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: explosion_01
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 531
+        width: 225
+        height: 225
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 243d9b1d98645b340bb8101d13f942c7
+      internalID: 1940469871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: type_01_concrete_01
+      rect:
+        serializedVersion: 2
+        x: 365
+        y: 73
+        width: 130
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1cf502d02b8e4274b813f9096d55fc45
+      internalID: -1639387826
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: life
+      rect:
+        serializedVersion: 2
+        x: 276
+        y: 154
+        width: 140
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 42ba1b5412945d1478849a493c78fe5f
+      internalID: -414887107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: type_01_concrete_02
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 73
+        width: 130
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09e5c13abe07ba342bd8e9b69bbcca5b
+      internalID: 361308624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: type_01_concrete_03
+      rect:
+        serializedVersion: 2
+        x: 635
+        y: 73
+        width: 130
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8055628ee137c16478e24c92f9e3b6b3
+      internalID: -648426694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: type_01_concrete_04
+      rect:
+        serializedVersion: 2
+        x: 772
+        y: 73
+        width: 130
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6be2358d9f5914846a573b8b9ffaa39b
+      internalID: 103567712
       vertices: []
       indices: 
       edges: []
@@ -596,15 +907,42 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      GameAtlas_0: 2016476124
+      -life: 1089542925
       GameAtlas_1: 1042929989
       GameAtlas_2: -1159288932
       GameAtlas_3: -1490905583
       GameAtlas_4: 724645209
+      GameAtlas_5: -726825954
+      GameAtlas_6: -22454495
       ball_01: 3956913689296521533
       bar_buff: 5940338174261589571
       bar_debuff: -4706461287732021786
+      commet_ball: 1894648035
+      debuff_life_down: 1089542925
+      debuff_narrow_bat: -1710471786
+      debuff_small_ball: -1392012186
+      decrease_ball: 492126412
+      explosion_01: 1940469871
+      extra_life: 1899675949
+      fireball: -168287690
+      life: -414887107
       paddle_01_tech: -1897184654176399982
+      pickup_comet_ball: 1894648035
+      pickup_extra_life: 1899675949
+      pickup_fast_ball: -477347518
+      pickup_fireball: -168287690
+      pickup_increase_bat: 2016476124
+      pickup_slow_ball: -726825954
+      pickup_three_ball: 1103519219
+      screen_border: -22789562
+      small_ball: -1392012186
+      star: 157771544
+      star_bkg: -1396328087
+      three_ball: 1103519219
+      type_01_concrete_01: -1639387826
+      type_01_concrete_02: 361308624
+      type_01_concrete_03: -648426694
+      type_01_concrete_04: 103567712
       type_01_glass_blue: 9066474915820893219
       type_01_glass_gold: -7592011161692912257
       type_01_glass_green: -2331487442121180708

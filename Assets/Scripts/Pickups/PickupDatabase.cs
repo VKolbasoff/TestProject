@@ -11,7 +11,21 @@ namespace AstraBricks
         /// <summary>Ball speed.</summary>
         BallSpeed = 1,
         /// <summary>Adds extra balls. Instant: it has no duration and is not kept active.</summary>
-        Multiball = 2
+        Multiball = 2,
+        /// <summary>Balls break bricks and fly through them instead of bouncing.</summary>
+        PiercingBall = 3,
+        /// <summary>Points awarded per brick, multiplied.</summary>
+        ScoreMultiplier = 4,
+        /// <summary>Balls stick to the paddle and wait for a launch.</summary>
+        StickyPaddle = 5,
+        /// <summary>Ball radius, multiplied.</summary>
+        BallSize = 6,
+        /// <summary>One extra life. Instant: it has no duration and is not kept active.</summary>
+        AddLife = 7,
+        /// <summary>One life taken away. Instant: it has no duration and is not kept active.</summary>
+        RemoveLife = 8,
+        /// <summary>Fireballs blow up the touched brick together with its neighbours.</summary>
+        Fireball = 9
     }
 
     /// <summary>

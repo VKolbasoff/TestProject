@@ -15,9 +15,29 @@ namespace AstraBricks
         Transform visual;
         Vector3 visualBase;
         int hitsLeft;
+        int totalHits;
+        SpriteRenderer visualRenderer;
+
+        /// <summary>How long a hidden brick takes to fade in after the first hit, seconds.</summary>
+        const float RevealDuration = 1f;
+
+        bool revealing;
+        float revealElapsed;
+
+        /// <summary>True when the brick was forced visible before its first hit, so the reveal costs no hit.</summary>
+        bool revealedByForce;
+
+        /// <summary>
+        /// How fast the sprite of a broken brick fades out, seconds. The grid cell dies on the very hit,
+        /// so the sprite must stop reading as solid at once: otherwise another ball passing within the
+        /// break shake flies through a brick that still looks whole.
+        /// </summary>
+        const float BreakFadeDuration = 0.05f;
 
         /// <summary>Wobble used when the brick has no type entry in the database.</summary>
         const float DefaultBreakShakeDuration = 0.12f;
+
+        float fadeElapsed;
 
         float shakeElapsed;
         float shakeDuration;
@@ -51,11 +71,105 @@ namespace AstraBricks
             field = owner;
             definition = brickType;
             hitsLeft = definition != null ? Mathf.Max(1, definition.hits) : 1;
+            totalHits = hitsLeft;
             box = GetComponent<Collider2D>();
 
             // The sprite child is what wobbles and tilts; the brick body stays straight.
             visual = transform.Find("Sprite");
             visualBase = visual != null ? visual.localPosition : Vector3.zero;
+            visualRenderer = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
+
+            ApplyStage();
+        }
+
+        /// <summary>
+        /// Swaps the picture to the current damage stage: 0 = untouched, last = one hit left.
+        /// Types without stages keep their single sprite.
+        /// </summary>
+        void ApplyStage()
+        {
+            var stages = definition != null ? definition.stages : null;
+            if (stages == null || stages.Length == 0 || visualRenderer == null) return;
+
+            int index = Mathf.Clamp(totalHits - hitsLeft, 0, stages.Length - 1);
+            var sprite = stages[index];
+
+            // Forced reveal of a brick that has not lost a hit yet: show the picture of a hit brick.
+            if (sprite == null && revealedByForce) sprite = FirstVisibleStage(stages);
+
+            bool wasHidden = !visualRenderer.enabled;
+
+            // A null stage means the brick is invisible in this state (the hidden brick before the first hit).
+            visualRenderer.enabled = sprite != null;
+            if (sprite != null) visualRenderer.sprite = sprite;
+
+            // Coming out of hiding: fade in over a second instead of popping.
+            if (wasHidden && sprite != null)
+            {
+                revealing = true;
+                revealElapsed = 0f;
+                SetVisualAlpha(0f);
+            }
+        }
+
+        /// <summary>First stage that has a picture: a forced reveal shows the brick that way.</summary>
+        static Sprite FirstVisibleStage(Sprite[] stages)
+        {
+            for (int i = 0; i < stages.Length; i++)
+                if (stages[i] != null) return stages[i];
+
+            return null;
+        }
+
+        /// <summary>Brick is already breaking: the cell is dead, the sprite is on its way out.</summary>
+        public bool IsBreaking => breaking;
+
+        /// <summary>
+        /// Brick that still hides its picture: the type starts invisible and the brick has not been hit yet.
+        /// </summary>
+        public bool IsHidden
+        {
+            get
+            {
+                if (breaking || revealedByForce || visualRenderer == null) return false;
+
+                var stages = definition != null ? definition.stages : null;
+                if (stages == null || stages.Length == 0 || stages[0] != null) return false;
+
+                return hitsLeft >= totalHits;
+            }
+        }
+
+        /// <summary>
+        /// Shows the brick out of turn: the level must not hide its last bricks.
+        /// Reuses the reveal fade of the first hit; the hits left stay exactly as they were.
+        /// </summary>
+        public void Reveal()
+        {
+            if (!IsHidden) return;
+
+            revealedByForce = true;
+            ApplyStage();
+        }
+
+        void UpdateReveal()
+        {
+            if (!revealing || visualRenderer == null) return;
+
+            revealElapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(revealElapsed / RevealDuration);
+            SetVisualAlpha(t);
+
+            if (t >= 1f) revealing = false;
+        }
+
+        void SetVisualAlpha(float alpha)
+        {
+            if (visualRenderer == null) return;
+
+            var color = visualRenderer.color;
+            color.a = alpha;
+            visualRenderer.color = color;
         }
 
         /// <summary>Ball hit: tough bricks survive several hits, the last one still shows a wobble first.</summary>
@@ -63,12 +177,7 @@ namespace AstraBricks
         {
             if (breaking) return;
 
-            // Glass sounds different from steel; the clip set lives in GameConfig.sounds.
-            if (Material == BrickMaterial.Glass)
-            {
-                var sound = SoundPlayer.Current;
-                if (sound != null) sound.PlayBrickGlassHit();
-            }
+            PlayHitSound();
 
             hitsLeft--;
 
@@ -78,11 +187,17 @@ namespace AstraBricks
                 return;
             }
 
+            ApplyStage();
+
             StartShake();
         }
 
         void StartShake()
         {
+            // A brick that must read as a solid slab answers a hit with its damage stage alone:
+            // no wobble, no tilt. Concrete looks immovable, so the player aims at its cracks, not at motion.
+            if (definition != null && definition.steadyOnHit) return;
+
             var settings = Settings;
 
             StartShake(
@@ -94,12 +209,45 @@ namespace AstraBricks
         }
 
         /// <summary>Breaking hit: a quick wobble, the brick disappears only after it.</summary>
+        /// <summary>
+        /// Blows the brick up at once: no hit counting, straight to the break wobble.
+        /// The hit sound is off by default: a fireball blast and the last-brick clean-up have their own
+        /// feel, while a normal breaking hit passes true and sounds like any other hit.
+        /// </summary>
+        public void Blast(bool playHitSound = false)
+        {
+            if (breaking) return;
+
+            if (playHitSound) PlayHitSound();
+
+            StartBreakShake();
+        }
+
+        /// <summary>
+        /// Sound of a ball hit. A brick that is still hidden gets the reveal click; every other brick,
+        /// whatever its material or damage stage, gets the regular brick hit set.
+        /// </summary>
+        void PlayHitSound()
+        {
+            var sound = SoundPlayer.Current;
+            if (sound == null) return;
+
+            bool hidden = visualRenderer != null && !visualRenderer.enabled;
+
+            if (hidden) sound.PlayInvisibleReveal();
+            else sound.PlayBrickGlassHit();
+        }
+
         void StartBreakShake()
         {
             var settings = Settings;
 
             // The brick is already dead: stop the ball from bouncing off it again.
             if (box != null) box.enabled = false;
+
+            // And make it stop looking solid in the same frame the cell dies.
+            fadeElapsed = 0f;
+            SetVisualAlpha(1f);
 
             // The duration belongs to the brick type: lighter types vanish faster.
             float duration = definition != null ? definition.breakShakeDuration : DefaultBreakShakeDuration;
@@ -125,6 +273,17 @@ namespace AstraBricks
         {
             UpdateShake();
             UpdateTilt();
+            UpdateReveal();
+            UpdateBreakFade();
+        }
+
+        /// <summary>Broken brick: the sprite goes away quickly while the last wobble plays.</summary>
+        void UpdateBreakFade()
+        {
+            if (!breaking || visualRenderer == null) return;
+
+            fadeElapsed += Time.deltaTime;
+            SetVisualAlpha(1f - Mathf.Clamp01(fadeElapsed / BreakFadeDuration));
         }
 
         void UpdateShake()
@@ -177,6 +336,10 @@ namespace AstraBricks
         /// <summary>Tilts the brick by a random angle in a random direction after a hit.</summary>
         void StartTilt()
         {
+            // A brick that was hidden must not arrive tilted: it reads as a broken sprite.
+            if (definition != null && definition.stages != null && definition.stages.Length > 0 && definition.stages[0] == null)
+                return;
+
             var settings = Settings;
             float min = settings != null ? settings.hitTiltAngleMin : 2f;
             float max = settings != null ? settings.hitTiltAngleMax : 4f;
@@ -193,8 +356,18 @@ namespace AstraBricks
         }
 
         /// <summary>Remove the brick: drop it from the layout, award points, destroy the object.</summary>
-        public void Break()        {
+        public void Break()
+        {
             if (field != null) field.NotifyBroken(this, definition != null ? definition.points : 0);
+            Destroy(gameObject);
+        }
+
+        /// <summary>
+        /// Takes the brick off the field without points and without a pickup: the level is already over,
+        /// so a late drop would neither be caught nor counted.
+        /// </summary>
+        public void Vanish()
+        {
             Destroy(gameObject);
         }
     }

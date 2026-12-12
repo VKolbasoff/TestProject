@@ -11,6 +11,8 @@ namespace AstraBricks.Core
         readonly int[] hits;
         readonly int[] startHits;
         readonly int[] symbols;
+        readonly bool[] stable;
+        readonly bool[] cometProof;
 
         public int Cols { get; }
 
@@ -29,15 +31,23 @@ namespace AstraBricks.Core
         /// <summary>Cells that still hold a brick.</summary>
         public int AliveCount { get; private set; }
 
+        /// <summary>Bricks that still have to be broken to clear the level. Stable bricks are not counted.</summary>
+        public int BreakableAlive { get; private set; }
+
         public int CellCount => Cols * Rows;
 
         public LevelGrid(LevelMask mask, float cellWidth, float cellHeight, float left, float top)
-            : this(mask.Cols, mask.Rows, cellWidth, cellHeight, left, top, StartHitsOf(mask), mask.Symbols)
+            : this(mask.Cols, mask.Rows, cellWidth, cellHeight, left, top, StartHitsOf(mask), mask.Symbols, null)
         {
         }
 
         /// <summary>Grid built from an explicit hits table, for a field that already knows its bricks.</summary>
         public LevelGrid(int cols, int rows, float cellWidth, float cellHeight, float left, float top, int[] hitsPerCell, int[] symbolPerCell)
+            : this(cols, rows, cellWidth, cellHeight, left, top, hitsPerCell, symbolPerCell, null)
+        {
+        }
+
+        public LevelGrid(int cols, int rows, float cellWidth, float cellHeight, float left, float top, int[] hitsPerCell, int[] symbolPerCell, bool[] stablePerCell, bool[] cometProofPerCell = null)
         {
             Cols = cols;
             Rows = rows;
@@ -50,6 +60,8 @@ namespace AstraBricks.Core
             symbols = new int[count];
             hits = new int[count];
             startHits = new int[count];
+            stable = new bool[count];
+            cometProof = new bool[count];
 
             if (symbolPerCell != null) Array.Copy(symbolPerCell, symbols, Math.Min(count, symbolPerCell.Length));
 
@@ -57,7 +69,14 @@ namespace AstraBricks.Core
             {
                 startHits[i] = hitsPerCell != null && i < hitsPerCell.Length ? hitsPerCell[i] : 0;
                 hits[i] = startHits[i];
-                if (hits[i] > 0) AliveCount++;
+                if (stablePerCell != null && i < stablePerCell.Length) stable[i] = stablePerCell[i];
+                if (cometProofPerCell != null && i < cometProofPerCell.Length) cometProof[i] = cometProofPerCell[i];
+
+                if (hits[i] > 0)
+                {
+                    AliveCount++;
+                    if (!stable[i]) BreakableAlive++;
+                }
             }
         }
 
@@ -83,14 +102,26 @@ namespace AstraBricks.Core
 
         public bool IsAlive(int index) => hits[index] > 0;
 
+        /// <summary>Stable brick: only the piercing ball can break it.</summary>
+        public bool IsStable(int index) => stable[index];
+
+        /// <summary>Comet proof brick: the comet ball bounces off it instead of breaking it.</summary>
+        public bool IsCometProof(int index) => cometProof[index];
+
         /// <summary>Restores the grid to its initial state, so one instance can serve many runs.</summary>
         public void Reset()
         {
             AliveCount = 0;
+            BreakableAlive = 0;
+
             for (int i = 0; i < hits.Length; i++)
             {
                 hits[i] = startHits[i];
-                if (hits[i] > 0) AliveCount++;
+
+                if (hits[i] <= 0) continue;
+
+                AliveCount++;
+                if (!stable[i]) BreakableAlive++;
             }
         }
 
@@ -103,6 +134,18 @@ namespace AstraBricks.Core
             if (hits[index] > 0) return false;
 
             AliveCount--;
+            if (!stable[index]) BreakableAlive--;
+            return true;
+        }
+
+        /// <summary>Removes the brick outright, whatever hits it had left. Used by the piercing ball.</summary>
+        public bool KillCell(int index)
+        {
+            if (hits[index] <= 0) return false;
+
+            hits[index] = 0;
+            AliveCount--;
+            if (!stable[index]) BreakableAlive--;
             return true;
         }
 

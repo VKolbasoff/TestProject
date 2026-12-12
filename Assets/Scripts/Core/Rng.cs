@@ -12,9 +12,11 @@ namespace AstraBricks.Core
 
         public Rng(int seed)
         {
+            Seed = seed;
             state = seed == 0 ? 0x9E3779B9u : unchecked((uint)seed);
         }
 
+        /// <summary>Seed the generator was created with: the same seed gives the same sequence.</summary>
         public int Seed { get; private set; }
 
         public static Rng FromSeed(int seed) => new Rng(seed);

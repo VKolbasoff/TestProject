@@ -17,37 +17,41 @@ MonoBehaviour:
     title: Wider paddle
     target: 0
     multiplier: 1.6
+    amount: 2
     duration: 24
-    sprite: {fileID: -2355884043939124010, guid: d5946fb000bdb8749b6bba47f18f4b29, type: 3}
+    sprite: {fileID: 2016476124, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 1
+    weight: 300
     isDebuff: 0
   - number: 2
     title: Narrow paddle
     target: 0
     multiplier: 0.8
+    amount: 2
     duration: 20
-    sprite: {fileID: -7890052976412194309, guid: 7b8e2177735ed434f9537aa114ca2cfb, type: 3}
+    sprite: {fileID: -1710471786, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 1
+    weight: 50
     isDebuff: 1
   - number: 3
     title: Slow ball
     target: 1
     multiplier: 0.78
+    amount: 2
     duration: 20
-    sprite: {fileID: 1122271833442446422, guid: 63db0c7e3d0864447bd172a9cb1410cd, type: 3}
+    sprite: {fileID: -726825954, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 1
+    weight: 100
     isDebuff: 0
   - number: 4
     title: Fast ball
     target: 1
     multiplier: 1.3
+    amount: 2
     duration: 20
-    sprite: {fileID: -5068452812526277626, guid: 9276adb1d7350c642b3c568edc084c48, type: 3}
+    sprite: {fileID: -477347518, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 1
+    weight: 50
     isDebuff: 1
   - number: 5
     title: Multiball
@@ -55,7 +59,77 @@ MonoBehaviour:
     multiplier: 1
     amount: 2
     duration: 0
-    sprite: {fileID: -2355884043939124010, guid: d5946fb000bdb8749b6bba47f18f4b29, type: 3}
+    sprite: {fileID: 1103519219, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 0.7
+    weight: 200
+    isDebuff: 0
+  - number: 6
+    title: Piercing ball
+    target: 3
+    multiplier: 1
+    amount: 2
+    duration: 10
+    sprite: {fileID: 1894648035, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 100
+    isDebuff: 0
+  - number: 7
+    title: Score x2
+    target: 4
+    multiplier: 2
+    amount: 2
+    duration: 12
+    sprite: {fileID: 21300000, guid: d5946fb000bdb8749b6bba47f18f4b29, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 0
+    isDebuff: 0
+  - number: 8
+    title: Sticky paddle
+    target: 5
+    multiplier: 1
+    amount: 2
+    duration: 10
+    sprite: {fileID: 21300000, guid: d5946fb000bdb8749b6bba47f18f4b29, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 0
+    isDebuff: 0
+  - number: 9
+    title: Small ball
+    target: 6
+    multiplier: 0.6
+    amount: 2
+    duration: 20
+    sprite: {fileID: -1392012186, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 50
+    isDebuff: 1
+  - number: 10
+    title: Extra life
+    target: 7
+    multiplier: 1
+    amount: 1
+    duration: 0
+    sprite: {fileID: 1899675949, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 150
+    isDebuff: 0
+  - number: 11
+    title: Lose life
+    target: 8
+    multiplier: 1
+    amount: 1
+    duration: 0
+    sprite: {fileID: 1089542925, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 50
+    isDebuff: 1
+  - number: 12
+    title: Fireball
+    target: 9
+    multiplier: 1
+    amount: 1
+    duration: 10
+    sprite: {fileID: -168287690, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 100
     isDebuff: 0

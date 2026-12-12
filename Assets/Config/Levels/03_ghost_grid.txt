@@ -1,0 +1,13 @@
+; Level 3: every brick on the field is invisible.
+; A brick shows itself only after the first hit, so the grid has to be found by feel;
+; the ball bounces off a hidden brick exactly like off a visible one.
+; Symbols: I = invisible, '.' empty.
+; par 150: three stars for finishing inside this many seconds.
+IIIIIIIIII
+IIIIIIIIII
+IIIIIIIIII
+IIIIIIIIII
+IIIIIIIIII
+IIIIIIIIII
+IIIIIIIIII
+IIIIIIIIII
