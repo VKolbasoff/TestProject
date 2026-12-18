@@ -119,7 +119,13 @@ namespace AstraBricks
                 if (string.IsNullOrEmpty(json)) return;
 
                 var read = JsonUtility.FromJson<Data>(json);
-                if (read != null) data = read;
+                if (read != null)
+                {
+                    // A hand-edited or damaged file must not put the campaign in a nonsense state.
+                    read.totalScore = Mathf.Max(0, read.totalScore);
+                    read.level = Mathf.Max(0, read.level);
+                    data = read;
+                }
             }
             catch (Exception error)
             {
@@ -129,6 +135,8 @@ namespace AstraBricks
 
         static void Save()
         {
+            string temp = FilePath + ".tmp";
+
             try
             {
                 data.savedAt = DateTime.UtcNow.ToString("o");
@@ -136,11 +144,19 @@ namespace AstraBricks
                 string folder = Path.GetDirectoryName(FilePath);
                 if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
 
-                File.WriteAllText(FilePath, JsonUtility.ToJson(data, true));
+                // Write a temp file and swap it in: a crash mid-write leaves the previous save whole
+                // instead of a half-written JSON that reads back as an empty campaign.
+                File.WriteAllText(temp, JsonUtility.ToJson(data, true));
+
+                if (File.Exists(FilePath)) File.Replace(temp, FilePath, null);
+                else File.Move(temp, FilePath);
             }
             catch (Exception error)
             {
                 Debug.LogWarning("[progress] could not write " + FilePath + ": " + error.Message);
+
+                try { if (File.Exists(temp)) File.Delete(temp); }
+                catch (Exception) { }
             }
         }
     }

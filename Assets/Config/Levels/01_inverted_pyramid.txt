@@ -1,14 +1,14 @@
-; Level 1: solid rows on top, pyramid pointing down below.
-; Colours go by row through the whole spectrum, purple on top, red at the bottom.
+; Level 1: solid rows on top, pyramid pointing down below. Every brick is glass.
+; Colours go by row through the whole spectrum twice: purple, blue, green, gold, red.
 ; '.' empty, '1'..'5' glass: red, gold, green, blue, purple.
 ; par 70: three stars for finishing inside this many seconds.
 5555555555
-bbbbbbbbbb
+4444444444
 3333333333
 2222222222
 1111111111
 5555555555
 .44444444.
-..S3333S..
-...H22H...
-....II....
+..333333..
+...2222...
+....11....

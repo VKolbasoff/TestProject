@@ -7,7 +7,7 @@ namespace AstraBricks
 {
     /// <summary>
     /// Level briefing: the time bonus, the life bonus, the level total, the all-time total, then the star
-    /// frames and the stars that drop into them, and finally the result line.
+    /// frames and the stars that drop into them.
     /// Everything the report shows is authored in the report prefab: this component never places a part,
     /// never sets a size and never creates an object. It writes numbers into the authored texts and
     /// animates from the look the prefab gave each part — fade, count, shrink, drop.
@@ -42,9 +42,6 @@ namespace AstraBricks
         [Header("Parts")]
         [Tooltip("Dark plate behind the report.")]
         public Image backdrop;
-
-        [Tooltip("Result line under the stars.")]
-        public TMP_Text label;
 
         [Tooltip("Empty star slots, left to right.")]
         public Image[] frames = new Image[0];
@@ -152,6 +149,14 @@ namespace AstraBricks
             StopCounterSound();
             FreeBackground();
             HideEverything();
+            SetHudHidden(false);
+        }
+
+        /// <summary>Hides the level HUD under the report, or gives it back when the report closes.</summary>
+        void SetHudHidden(bool hidden)
+        {
+            var hud = LevelHud.Current;
+            if (hud != null) hud.SetHidden(this, hidden);
         }
 
         /// <summary>Runs the report for a finished level.</summary>
@@ -189,23 +194,18 @@ namespace AstraBricks
             HideEverything();
             FocusBackground(ReportDuration(starsEarned));
 
-            // The plate goes up first, so the report reads over a calm background.
+            // The plate goes up first, so the report reads over a calm background. The level HUD goes
+            // away with it: the score, the clock and the lives must not show through the dark plate.
+            SetHudHidden(true);
+
             if (S.backdrop.show && backdrop != null)
             {
                 backdrop.color = backdropColor;
                 backdrop.gameObject.SetActive(true);
             }
 
-            // The result line is part of the plate, not of the show: it is read from the first frame.
-            ShowText(starsEarned);
-
-            // No stars in the prefab: the report is the rows and the line only.
-            if (starHomes.Length == 0)
-            {
-                ReportFinished();
-                return;
-            }
-
+            // No star slots in the prefab: the show is the rows only. Reveal copes with
+            // zero stars on its own, so the rows still count and the score is still booked.
             reveal = StartCoroutine(Reveal(starsEarned));
         }
 
@@ -248,6 +248,7 @@ namespace AstraBricks
         {
             HideEverything();
             FreeBackground();
+            SetHudHidden(false);
 
             reveal = null;
             ReportFinished();
@@ -255,7 +256,7 @@ namespace AstraBricks
 
         // ------------------------------------------------------------------ rows
 
-        /// <summary>Time bonus row: the clock left at the finish and the points it is worth.</summary>
+        /// <summary>Time bonus row: the clock left at the finish runs down to zero while the points it is worth count up.</summary>
         IEnumerator CountTimeBonus()
         {
             var activity = timeActivity;
@@ -264,14 +265,22 @@ namespace AstraBricks
             if (activity == null || rhythm == null || !rhythm.show) yield break;
 
             int points = TimeBonusPoints();
+            float left = TimeLeftAtFinish();
 
-            // The clock states a fact, the counter earns; the clock is written once and stays.
-            if (activity.value != null) activity.value.text = ClockText(TimeLeftAtFinish());
-
-            yield return Count(activity, rhythm, 0, points, null);
+            // The clock states the time left and gives it away as the counter earns: every step the clock
+            // runs down to zero while the points of that time count up.
+            yield return Count(activity, rhythm, 0, points, null, k => WriteClock(activity, left * (1f - k)));
         }
 
-        /// <summary>Life bonus row: the lives left and the points they earn.</summary>
+        /// <summary>Writes the clock of the time row: the time left runs down to zero while the points count up.</summary>
+        void WriteClock(ReportActivity activity, float seconds)
+        {
+            if (activity == null || activity.value == null) return;
+
+            activity.value.text = ClockText(seconds);
+        }
+
+        /// <summary>Life bonus row: the lives left run down to zero while the points they earn count up.</summary>
         IEnumerator CountLifeBonus()
         {
             var activity = lifeActivity;
@@ -280,10 +289,18 @@ namespace AstraBricks
             if (activity == null || rhythm == null || !rhythm.show) yield break;
 
             int lives = Mathf.Clamp(shown.Lives, 0, 999);
+            int points = LifeBonusPoints();
 
-            if (activity.value != null) activity.value.text = lives.ToString();
+            // Every life given away turns into its points: the lives run down to zero as the counter earns.
+            yield return Count(activity, rhythm, 0, points, null, k => WriteLives(activity, lives * (1f - k)));
+        }
 
-            yield return Count(activity, rhythm, 0, LifeBonusPoints(), null);
+        /// <summary>Writes the lives of the life row: the lives left run down to zero while the points count up.</summary>
+        void WriteLives(ReportActivity activity, float lives)
+        {
+            if (activity == null || activity.value == null) return;
+
+            activity.value.text = Mathf.RoundToInt(Mathf.Max(0f, lives)).ToString();
         }
 
         /// <summary>Level total: counts from the score earned in play up to the score with every bonus.</summary>
@@ -291,8 +308,6 @@ namespace AstraBricks
         {
             var activity = levelActivity;
             var rhythm = S.levelTotal;
-
-            if (activity == null || rhythm == null || !rhythm.show) yield break;
 
             int from = preview ? 0 : Mathf.Max(0, shown.Score);
             int bonus = LifeBonusPoints() + TimeBonusPoints();
@@ -302,7 +317,10 @@ namespace AstraBricks
             levelFinal = to;
 
             // A bonus is a finished result, so no pickup multiplier is applied to it.
+            // Booked even when the row is hidden: a hidden row must not drop the points of the run.
             if (!preview && bonus > 0 && score != null) score.AddReport(bonus);
+
+            if (activity == null || rhythm == null || !rhythm.show) yield break;
 
             yield return Count(activity, rhythm, from, to, null);
         }
@@ -313,11 +331,16 @@ namespace AstraBricks
             var activity = careerActivity;
             var rhythm = S.allTimeTotal;
 
-            if (activity == null || rhythm == null || !rhythm.show) yield break;
-
             int earned = Mathf.Max(0, levelFinal);
             int from = preview ? 0 : ProgressStore.TotalScore;
             int to = preview ? previewCareer : from + earned;
+
+            // A hidden row still saves the run: the progress must not depend on the report being visible.
+            if (activity == null || rhythm == null || !rhythm.show)
+            {
+                if (!preview) CommitCareerScore();
+                yield break;
+            }
 
             yield return Count(activity, rhythm, from, to, preview ? null : (System.Action)CommitCareerScore);
         }
@@ -334,12 +357,16 @@ namespace AstraBricks
         /// <summary>
         /// One counting row: the row fades in with its strip, the counter runs from one value to the other,
         /// then the row shrinks a touch and the strip fades away. Nothing here decides where the row sits.
+        /// <paramref name="onProgress"/> is told how far the counter has run, 0 to 1: the time and life rows use it
+        /// to let their clock and lives run down while the points count up.
         /// </summary>
-        IEnumerator Count(ReportActivity activity, ReportRowTiming rhythm, int from, int to, System.Action onCounted)
+        IEnumerator Count(ReportActivity activity, ReportRowTiming rhythm, int from, int to, System.Action onCounted,
+            System.Action<float> onProgress = null)
         {
             activity.Show(true);
             activity.ResetRow();
             WriteNumber(activity, rhythm, from);
+            if (onProgress != null) onProgress(0f);
 
             bool strip = S.bar.show;
             float unfold = Mathf.Max(0.01f, S.bar.unfoldTime);
@@ -372,10 +399,12 @@ namespace AstraBricks
                 float k = Mathf.Clamp01(t / countTime);
 
                 WriteNumber(activity, rhythm, Mathf.RoundToInt(Mathf.Lerp(from, to, k)));
+                if (onProgress != null) onProgress(k);
                 yield return null;
             }
 
             WriteNumber(activity, rhythm, to);
+            if (onProgress != null) onProgress(1f);
             StopCounterSound();
 
             if (onCounted != null) onCounted();
@@ -411,7 +440,8 @@ namespace AstraBricks
 
         /// <summary>
         /// Writes a number into the counter of the row: the small counter for the bonuses, the big number
-        /// for the totals. The label of the row is authored in the prefab and stays as it is.
+        /// for the totals. A label that belongs to the prefab is left alone; the clock of the time row and the
+        /// lives of the life row are written by <see cref="WriteClock"/> and <see cref="WriteLives"/>.
         /// </summary>
         static void WriteNumber(ReportActivity activity, ReportRowTiming rhythm, int value)
         {
@@ -421,13 +451,9 @@ namespace AstraBricks
             if (big == null) return;
 
             var formatted = rhythm as ReportLevelRow;
-            if (formatted == null || string.IsNullOrEmpty(formatted.format))
-            {
-                big.text = value.ToString();
-                return;
-            }
-
-            big.text = string.Format(formatted.format, value);
+            big.text = formatted != null
+                ? SafeFormat.Format(formatted.format, "{0}", value)
+                : value.ToString();
         }
 
         // ------------------------------------------------------------------ stars
@@ -592,7 +618,8 @@ namespace AstraBricks
         /// <summary>Seconds the clock had left when the level finished.</summary>
         float TimeLeftAtFinish()
         {
-            float limit = Mathf.Max(0f, Cfg.rating.levelTimeSeconds);
+            // The limit grows in play with the Extra time pickup, so the bonus counts from the grown limit.
+            float limit = ball != null ? ball.LevelTimeLimit : Mathf.Max(0f, Cfg.rating.levelTimeSeconds);
             return Mathf.Clamp(limit - Mathf.Max(0f, shown.Time), 0f, limit);
         }
 
@@ -600,11 +627,9 @@ namespace AstraBricks
         string ClockText(float seconds)
         {
             int total = Mathf.CeilToInt(Mathf.Max(0f, seconds));
-            string format = S.timeBonus != null && !string.IsNullOrEmpty(S.timeBonus.clockFormat)
-                ? S.timeBonus.clockFormat
-                : "{0}:{1:00}";
+            string format = S.timeBonus != null ? S.timeBonus.clockFormat : null;
 
-            return string.Format(format, total / 60, total % 60);
+            return SafeFormat.Format(format, "{0}:{1:00}", total / 60, total % 60);
         }
 
         /// <summary>Points the life row earns: every life left is worth a fixed amount.</summary>
@@ -679,8 +704,6 @@ namespace AstraBricks
             RestoreHomes(frameHomes, true);
             RestoreHomes(starHomes, true);
 
-            HideText();
-
             HideRow(timeActivity);
             HideRow(lifeActivity);
             HideRow(levelActivity);
@@ -692,35 +715,6 @@ namespace AstraBricks
         static void HideRow(ReportActivity activity)
         {
             if (activity != null) activity.Show(false);
-        }
-
-        /// <summary>Result line under the stars.</summary>
-        void ShowText(int starsEarned)
-        {
-            if (label == null) return;
-
-            if (S.line == null || !S.line.showText)
-            {
-                HideText();
-                return;
-            }
-
-            bool iconsDrawn = starHomes.Length > 0 && starsEarned > 0;
-            string row = starsEarned > 0 && !iconsDrawn ? LevelRating.Row(starsEarned, "★", "☆") : string.Empty;
-            string pattern = row.Length > 0 ? S.line.format : S.line.noStarsFormat;
-
-            string text = string.Format(pattern, row, shown.Time, shown.BallLosses, shown.StableLeft);
-
-            if (!string.IsNullOrEmpty(S.line.stableLeftFormat) && shown.StableLeft > 0)
-                text += "\n" + string.Format(S.line.stableLeftFormat, shown.StableLeft);
-
-            label.text = text;
-            label.gameObject.SetActive(true);
-        }
-
-        void HideText()
-        {
-            if (label != null) label.gameObject.SetActive(false);
         }
 
         /// <summary>Any tap anywhere leaves the report: no button, the whole screen counts.</summary>

@@ -16,6 +16,7 @@ MonoBehaviour:
   - number: 1
     title: Wider paddle
     target: 0
+    cancels: 
     multiplier: 1.6
     amount: 2
     duration: 24
@@ -26,6 +27,7 @@ MonoBehaviour:
   - number: 2
     title: Narrow paddle
     target: 0
+    cancels: 
     multiplier: 0.8
     amount: 2
     duration: 20
@@ -36,6 +38,7 @@ MonoBehaviour:
   - number: 3
     title: Slow ball
     target: 1
+    cancels: 
     multiplier: 0.78
     amount: 2
     duration: 20
@@ -46,6 +49,7 @@ MonoBehaviour:
   - number: 4
     title: Fast ball
     target: 1
+    cancels: 
     multiplier: 1.3
     amount: 2
     duration: 20
@@ -56,6 +60,7 @@ MonoBehaviour:
   - number: 5
     title: Multiball
     target: 2
+    cancels: 
     multiplier: 1
     amount: 2
     duration: 0
@@ -64,8 +69,9 @@ MonoBehaviour:
     weight: 200
     isDebuff: 0
   - number: 6
-    title: Piercing ball
+    title: Comet ball
     target: 3
+    cancels: 09000000
     multiplier: 1
     amount: 2
     duration: 10
@@ -76,26 +82,29 @@ MonoBehaviour:
   - number: 7
     title: Score x2
     target: 4
+    cancels: 
     multiplier: 2
     amount: 2
     duration: 12
-    sprite: {fileID: 21300000, guid: d5946fb000bdb8749b6bba47f18f4b29, type: 3}
+    sprite: {fileID: 1453933601, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 0
+    weight: 100
     isDebuff: 0
   - number: 8
     title: Sticky paddle
     target: 5
+    cancels: 
     multiplier: 1
     amount: 2
     duration: 10
-    sprite: {fileID: 21300000, guid: d5946fb000bdb8749b6bba47f18f4b29, type: 3}
+    sprite: {fileID: 918656358, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 0
+    weight: 100
     isDebuff: 0
   - number: 9
     title: Small ball
     target: 6
+    cancels: 
     multiplier: 0.6
     amount: 2
     duration: 20
@@ -106,6 +115,7 @@ MonoBehaviour:
   - number: 10
     title: Extra life
     target: 7
+    cancels: 
     multiplier: 1
     amount: 1
     duration: 0
@@ -116,6 +126,7 @@ MonoBehaviour:
   - number: 11
     title: Lose life
     target: 8
+    cancels: 
     multiplier: 1
     amount: 1
     duration: 0
@@ -126,6 +137,7 @@ MonoBehaviour:
   - number: 12
     title: Fireball
     target: 9
+    cancels: 03000000
     multiplier: 1
     amount: 1
     duration: 10
@@ -133,3 +145,81 @@ MonoBehaviour:
     tint: {r: 1, g: 1, b: 1, a: 1}
     weight: 100
     isDebuff: 0
+  - number: 13
+    title: Paddle guns
+    target: 10
+    cancels: 
+    multiplier: 1
+    amount: 1
+    duration: 15
+    sprite: {fileID: -603730057, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 150
+    isDebuff: 0
+    targetBrick: 0
+    waveLeftToRight: 1
+  - number: 14
+    title: Extra time +3 min
+    target: 11
+    cancels: 
+    multiplier: 1
+    amount: 180
+    duration: 0
+    sprite: {fileID: 1004858751, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 100
+    isDebuff: 0
+    targetBrick: 0
+    waveLeftToRight: 1
+  - number: 15
+    title: All bricks concrete
+    target: 12
+    cancels: 
+    multiplier: 1
+    amount: 1
+    duration: 0
+    sprite: {fileID: 1568621990, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 50
+    isDebuff: 1
+    targetBrick: 11
+    waveLeftToRight: 0
+  - number: 16
+    title: Less time -3 min
+    target: 13
+    cancels: 
+    multiplier: 1
+    amount: 180
+    duration: 0
+    sprite: {fileID: 413910094, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 50
+    isDebuff: 1
+    targetBrick: 0
+    waveLeftToRight: 1
+  - number: 17
+    title: All bricks standard
+    target: 12
+    cancels: 
+    multiplier: 1
+    amount: 1
+    duration: 0
+    sprite: {fileID: -990302964, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 100
+    isDebuff: 0
+    targetBrick: 1
+    waveLeftToRight: 1
+  - number: 18
+    title: Angle 45
+    target: 14
+    cancels: 
+    multiplier: 1
+    amount: 45
+    duration: 15
+    sprite: {fileID: -1163252473, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    weight: 50
+    isDebuff: 1
+    targetBrick: 0
+    waveLeftToRight: 1

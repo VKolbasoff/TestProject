@@ -21,6 +21,7 @@ namespace AstraBricks.Core
         public const int SymbolHard = 8;
         public const int SymbolStable = 9;
         public const int SymbolInvisible = 10;
+        public const int SymbolInvisible2 = 11;
 
         /// <summary>Steel bricks by colour: 20 + (int)BrickColor, so 'b' is the blue steel brick.</summary>
         public const int SymbolSteelRed = 20;
@@ -60,7 +61,14 @@ namespace AstraBricks.Core
 
         public int CellCount => Cols * Rows;
 
-        public int SymbolAt(int col, int row) => Symbols[row * Cols + col];
+        public int SymbolAt(int col, int row)
+        {
+            if (Symbols == null || Cols <= 0 || Rows <= 0) return SymbolEmpty;
+            if (col < 0 || col >= Cols || row < 0 || row >= Rows) return SymbolEmpty;
+
+            int index = row * Cols + col;
+            return index < Symbols.Length ? Symbols[index] : SymbolEmpty;
+        }
 
         /// <summary>Ball hits this brick needs, 0 when the cell is empty.</summary>
         public static int HitsOfSymbol(int symbol)
@@ -81,6 +89,8 @@ namespace AstraBricks.Core
                 case 0: return Empty;
                 case SymbolReinforced: return Reinforced;
                 case SymbolSteel: return Steel;
+                case SymbolInvisible: return 'I';
+                case SymbolInvisible2: return 'J';
                 default: return (char)('0' + symbol);
             }
         }
@@ -95,6 +105,7 @@ namespace AstraBricks.Core
                 case 'H': return SymbolHard;
                 case 'S': return SymbolStable;
                 case 'I': return SymbolInvisible;
+                case 'J': return SymbolInvisible2;
                 case 'r': return SymbolSteelRed;
                 case 'y': return SymbolSteelGold;
                 case 'g': return SymbolSteelGreen;

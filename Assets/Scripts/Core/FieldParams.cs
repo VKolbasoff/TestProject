@@ -23,12 +23,23 @@ namespace AstraBricks.Core
         public float PaddleFollowTime;
         public float PaddleMaxCatchUpSpeed;
 
+        /// <summary>
+        /// Fixed bounce angle off the paddle, degrees from vertical. Above zero the contact point only
+        /// picks the side; 0 = the regular contact-point angle from PaddleBoundAngle.
+        /// </summary>
+        public float FixedPaddleAngle;
+
         public float BrickHeight;
         public float BrickTopOffset;
 
+        /// <summary>Neighbouring bricks the fireball blast takes out in addition to the touched one.</summary>
+        public int FireballExtraBlocks;
+
         /// <summary>
-        /// Mirror of Assets/Config/GameConfig.asset, so the simulator measures the real game and not stale code defaults.
-        /// Keep in sync when the asset changes.
+        /// Fallback parameters for runners that cannot read GameConfig: the console simulator
+        /// (Tools/SimConsole) and the editor menu. The numbers mirror Assets/Config/GameConfig.asset —
+        /// keep them in sync when the asset changes. The game itself builds its parameters from the
+        /// live config every frame (BallController.CurrentFieldParams), never from this method.
         /// </summary>
         public static FieldParams CreateDefault()
         {
@@ -49,10 +60,13 @@ namespace AstraBricks.Core
                 PaddleHeightAboveBottom = 12f,
                 PaddleBoundAngle = 65f,
                 PaddleFollowTime = 0.03f,
-                PaddleMaxCatchUpSpeed = 300f,
+                PaddleMaxCatchUpSpeed = 400f,
+                FixedPaddleAngle = 0f,
 
                 BrickHeight = 5f,
-                BrickTopOffset = 15f
+                BrickTopOffset = 20f,
+
+                FireballExtraBlocks = 1
             };
         }
 

@@ -25,22 +25,26 @@ namespace AstraBricks
     }
 
     /// <summary>
-    /// Stars for a finished level. One for finishing, one for finishing without losing a ball,
-    /// one for finishing inside the par time. Kept free of scene state, so the level simulator
-    /// can rate a run too.
+    /// Stars for a finished level. One for finishing, one for finishing without losing a ball (only when
+    /// the rating asks for it), one for finishing inside the par time. Kept free of scene state, so the
+    /// level simulator can rate a run too, with its own choice about the ball-loss star.
     /// </summary>
     public static class LevelRating
     {
         public const int MaxStars = 3;
 
-        /// <summary>Stars for a finished level, 0 when it was not finished at all.</summary>
-        public static int Stars(in LevelResult result, float parTimeSeconds)
+        /// <summary>
+        /// Stars for a finished level, 0 when it was not finished at all.
+        /// <paramref name="starForNoBallLoss"/> comes from the rating settings: with it off, losing a ball
+        /// costs the player nothing.
+        /// </summary>
+        public static int Stars(in LevelResult result, float parTimeSeconds, bool starForNoBallLoss)
         {
             if (result.BreakableLeft > 0) return 0;
 
             int stars = 1;
 
-            if (result.BallLosses <= 0) stars++;
+            if (starForNoBallLoss && result.BallLosses <= 0) stars++;
 
             if (parTimeSeconds > 0f && result.Time <= parTimeSeconds) stars++;
 

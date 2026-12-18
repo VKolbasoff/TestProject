@@ -15,6 +15,8 @@ namespace AstraBricks
         {
             public PickupDefinition definition;
             public float remaining;
+            /// <summary>How many times the same pickup was caught while its effect is still running.</summary>
+            public int stacks = 1;
         }
 
         readonly List<ActiveModifier> active = new List<ActiveModifier>();
@@ -66,6 +68,13 @@ namespace AstraBricks
         {
             if (definition == null) return;
 
+            // A pickup may cancel other kinds: the new one wins, so the old effect ends here
+            // together with its timer. The list lives in the pickup database, not in code.
+            if (definition.cancels != null)
+            {
+                for (int i = 0; i < definition.cancels.Length; i++) Cancel(definition.cancels[i]);
+            }
+
             // Instant effects fire once and never enter the timed list.
             if (definition.target == PickupTarget.Multiball)
             {
@@ -88,16 +97,52 @@ namespace AstraBricks
                 return;
             }
 
+            if (definition.target == PickupTarget.ExtraTime)
+            {
+                var ball = FindAnyObjectByType<BallController>();
+                if (ball != null) ball.AddTime(Mathf.Max(1, definition.amount));
+                return;
+            }
+
+            if (definition.target == PickupTarget.RemoveTime)
+            {
+                var ball = FindAnyObjectByType<BallController>();
+                if (ball != null) ball.RemoveTime(Mathf.Max(1, definition.amount));
+                return;
+            }
+
+            if (definition.target == PickupTarget.ConvertBricks)
+            {
+                var field = FindAnyObjectByType<BrickField>();
+                if (field != null) field.ConvertAll(definition.targetBrick, definition.waveLeftToRight);
+                return;
+            }
+
             for (int i = 0; i < active.Count; i++)
             {
                 if (active[i].definition != null && active[i].definition.number == definition.number)
                 {
                     active[i].remaining = definition.duration;
+
+                    // Catching the gun buff again while it lasts raises the gun level, up to the limit of the pickup.
+                    if (definition.target == PickupTarget.Guns)
+                        active[i].stacks = Mathf.Min(MaxStacks(definition), active[i].stacks + 1);
+
                     return;
                 }
             }
 
-            active.Add(new ActiveModifier { definition = definition, remaining = definition.duration });
+            active.Add(new ActiveModifier { definition = definition, remaining = definition.duration, stacks = 1 });
+        }
+
+        /// <summary>Stops every running effect of the given kind at once, timer and all.</summary>
+        public void Cancel(PickupTarget target)
+        {
+            for (int i = active.Count - 1; i >= 0; i--)
+            {
+                var definition = active[i].definition;
+                if (definition != null && definition.target == target) active.RemoveAt(i);
+            }
         }
 
         /// <summary>Combined multiplier for the paddle width: 1 = unchanged.</summary>
@@ -111,6 +156,25 @@ namespace AstraBricks
 
         /// <summary>Combined multiplier for the ball radius: 1 = unchanged.</summary>
         public float BallSizeMultiplier => Product(PickupTarget.BallSize);
+
+        /// <summary>
+        /// Fixed bounce angle off the paddle in degrees while the Angle45 debuff is running: the contact
+        /// point only picks the side. 0 when the debuff is not active, so the regular angle applies.
+        /// </summary>
+        public float PaddleFixedAngle
+        {
+            get
+            {
+                for (int i = 0; i < active.Count; i++)
+                {
+                    var definition = active[i].definition;
+                    if (definition != null && definition.target == PickupTarget.Angle45)
+                        return Mathf.Clamp(definition.amount, 1, 89);
+                }
+
+                return 0f;
+            }
+        }
 
         /// <summary>True while an effect of this kind is running.</summary>
         public bool IsActive(PickupTarget target)
@@ -157,6 +221,30 @@ namespace AstraBricks
 
         /// <summary>How many effects are running, for the HUD.</summary>
         public int ActiveCount => active.Count;
+
+        /// <summary>
+        /// Level of the paddle guns: 0 when the gun buff is not running, 1 after the first catch and
+        /// one higher for every further catch while it lasts, up to the pickup's amount.
+        /// </summary>
+        public int GunLevel
+        {
+            get
+            {
+                for (int i = 0; i < active.Count; i++)
+                {
+                    var definition = active[i].definition;
+                    if (definition != null && definition.target == PickupTarget.Guns)
+                        return Mathf.Clamp(active[i].stacks, 1, MaxStacks(definition));
+                }
+
+                return 0;
+            }
+        }
+
+        static int MaxStacks(PickupDefinition definition)
+        {
+            return definition != null ? Mathf.Max(1, definition.amount) : 1;
+        }
 
         float Product(PickupTarget target)
         {

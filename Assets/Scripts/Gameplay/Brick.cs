@@ -152,6 +152,60 @@ namespace AstraBricks
             ApplyStage();
         }
 
+        /// <summary>
+        /// Changes the brick to another type on the spot: new look and the full hits of the new type.
+        /// Used by pickups that convert the whole field. A breaking brick stays as it is.
+        /// </summary>
+        public void Convert(BrickType type)
+        {
+            if (type == null || breaking) return;
+
+            definition = type;
+            hitsLeft = Mathf.Max(1, definition.hits);
+            totalHits = hitsLeft;
+
+            // A converted brick starts fresh: no tilt, no wobble, no reveal fade from an earlier hit.
+            tilting = false;
+            tiltAngle = 0f;
+            tiltElapsed = tiltDuration;
+            shakeElapsed = shakeDuration;
+            revealing = false;
+            revealedByForce = false;
+
+            if (visual != null)
+            {
+                visual.localRotation = Quaternion.identity;
+                visual.localPosition = visualBase;
+            }
+
+            ApplyConvertedLook();
+        }
+
+        /// <summary>
+        /// Draws the brick of its current type in the untouched state: the first damage stage when the
+        /// type has stages, the single sprite otherwise, scaled to the cell.
+        /// </summary>
+        void ApplyConvertedLook()
+        {
+            if (visualRenderer == null) return;
+
+            Sprite sprite = definition.sprite;
+            var stages = definition.stages;
+
+            if (stages != null && stages.Length > 0)
+            {
+                sprite = stages[0] != null ? stages[0] : FirstVisibleStage(stages);
+                if (sprite == null) sprite = definition.sprite;
+            }
+
+            visualRenderer.sprite = sprite;
+            visualRenderer.enabled = sprite != null;
+            SetVisualAlpha(1f);
+
+            if (visual != null && field != null && sprite != null)
+                visual.localScale = BrickField.SpriteScale(sprite, new Vector2(field.CellWidth, field.CellHeight));
+        }
+
         void UpdateReveal()
         {
             if (!revealing || visualRenderer == null) return;
@@ -175,11 +229,20 @@ namespace AstraBricks
         /// <summary>Ball hit: tough bricks survive several hits, the last one still shows a wobble first.</summary>
         public void Hit()
         {
-            if (breaking) return;
+            Hit(1);
+        }
+
+        /// <summary>
+        /// Several hits at once, like a bullet that takes more than one hit off a brick: the brick loses
+        /// that many hits, but the sound and the wobble stay one reaction, not one per hit.
+        /// </summary>
+        public void Hit(int hits)
+        {
+            if (breaking || hits <= 0) return;
 
             PlayHitSound();
 
-            hitsLeft--;
+            hitsLeft = Mathf.Max(0, hitsLeft - hits);
 
             if (hitsLeft <= 0)
             {

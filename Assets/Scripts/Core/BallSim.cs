@@ -23,14 +23,17 @@ namespace AstraBricks.Core
         /// <summary>Push-back after a bounce, so the ball never starts a step exactly on a surface.</summary>
         const float Skin = 0.001f;
 
-        readonly BrickHit[] brickHits = new BrickHit[16];
+        BrickHit[] brickHits = new BrickHit[16];
+
+        /// <summary>Neighbours of a blasted brick, rebuilt on every explosion. Eight is the whole ring.</summary>
+        readonly int[] blastCandidates = new int[8];
 
         public Vec2 Position;
         public Vec2 Direction = Vec2.Up;
         public bool Lost;
 
-        /// <summary>Piercing balls break the brick and fly through instead of bouncing off.</summary>
-        public bool Piercing;
+        /// <summary>Comet ball: breaks the brick and flies through instead of bouncing off.</summary>
+        public bool Comet;
 
         /// <summary>Fireballs blow up the brick and its neighbours, then fly on.</summary>
         public bool Fireball;
@@ -209,7 +212,7 @@ namespace AstraBricks.Core
                     {
                         PaddleHits++;
                         float contactX = Position.X - radius * bestNormal.X;
-                        Direction = paddle.BounceDirection(contactX, field);
+                        Direction = paddle.BounceDirection(contactX, field, Rng);
                         Position = new Vec2(Position.X, paddle.TopEdgeY + radius + Skin);
                         break;
                     }
@@ -219,7 +222,7 @@ namespace AstraBricks.Core
                         // Steel protection. A comet proof brick bounces the comet ball only, so a normal
                         // ball still wears it down hit by hit; a stable brick bounces every ball.
                         // No pickup opens either of them yet: see Docs/Design/TODO_AstraBricks.md.
-                        bool blocked = grid.IsStable(bestCell) || (grid.IsCometProof(bestCell) && Piercing);
+                        bool blocked = grid.IsStable(bestCell) || (grid.IsCometProof(bestCell) && Comet);
 
                         if (blocked)
                         {
@@ -232,23 +235,17 @@ namespace AstraBricks.Core
 
                         if (Fireball)
                         {
-                            ExplodeAt(grid, bestCell);
+                            ExplodeAt(grid, bestCell, field.FireballExtraBlocks);
                             Direction = Vec2.Reflect(Direction, bestNormal).Normalized;
                             ApplyDeviation(field);
                             Position += bestNormal * Skin;
                             break;
                         }
 
-                        bool broke = Piercing ? grid.KillCell(bestCell) : grid.HitCell(bestCell);
+                        bool broke = Comet ? grid.KillCell(bestCell) : grid.HitCell(bestCell);
+                        AddBrickHit(bestCell, broke);
 
-                        if (BrickHitCount < brickHits.Length)
-                        {
-                            brickHits[BrickHitCount].Index = bestCell;
-                            brickHits[BrickHitCount].Broke = broke;
-                            BrickHitCount++;
-                        }
-
-                        if (!Piercing)
+                        if (!Comet)
                         {
                             Direction = Vec2.Reflect(Direction, bestNormal).Normalized;
                             ApplyDeviation(field);
@@ -261,16 +258,27 @@ namespace AstraBricks.Core
             }
         }
 
-        /// <summary>Destroys the brick and its eight neighbours, the fireball blast.</summary>
-        void ExplodeAt(LevelGrid grid, int cell)
+        /// <summary>
+        /// The fireball blast: the touched brick goes first, then up to <paramref name="extraBlocks"/>
+        /// of its neighbours, picked at random among the ones that are still standing. Steel blocks and
+        /// comet proof bricks are the two a blast cannot open, so they are never picked.
+        /// </summary>
+        void ExplodeAt(LevelGrid grid, int cell, int extraBlocks)
         {
+            KillBrick(grid, cell);
+
+            if (extraBlocks <= 0) return;
+
             int col = grid.ColOf(cell);
             int row = grid.RowOf(cell);
+            int candidates = 0;
 
             for (int dr = -1; dr <= 1; dr++)
             {
                 for (int dc = -1; dc <= 1; dc++)
                 {
+                    if (dr == 0 && dc == 0) continue;
+
                     int c = col + dc;
                     int r = row + dr;
                     if (c < 0 || c >= grid.Cols || r < 0 || r >= grid.Rows) continue;
@@ -281,15 +289,38 @@ namespace AstraBricks.Core
                     // The blast does not touch bricks that only the missing special buff may open.
                     if (grid.IsStable(index) || grid.IsCometProof(index)) continue;
 
-                    grid.KillCell(index);
-
-                    if (BrickHitCount >= brickHits.Length) continue;
-
-                    brickHits[BrickHitCount].Index = index;
-                    brickHits[BrickHitCount].Broke = true;
-                    BrickHitCount++;
+                    blastCandidates[candidates++] = index;
                 }
             }
+
+            for (int i = 0; i < extraBlocks && candidates > 0; i++)
+            {
+                int pick = Rng.Range(0, candidates);
+                int index = blastCandidates[pick];
+                blastCandidates[pick] = blastCandidates[--candidates];
+                KillBrick(grid, index);
+            }
+        }
+
+        /// <summary>Kills one cell and reports it as a brick hit, so the field draws the break.</summary>
+        void KillBrick(LevelGrid grid, int index)
+        {
+            grid.KillCell(index);
+            AddBrickHit(index, true);
+        }
+
+        /// <summary>
+        /// Records a brick hit of this step. The buffer grows when it runs full: a fireball blast adds
+        /// a whole ring of hits at once, and dropping the extra hits would leave bricks standing over
+        /// dead cells.
+        /// </summary>
+        void AddBrickHit(int index, bool broke)
+        {
+            if (BrickHitCount >= brickHits.Length) Array.Resize(ref brickHits, brickHits.Length * 2);
+
+            brickHits[BrickHitCount].Index = index;
+            brickHits[BrickHitCount].Broke = broke;
+            BrickHitCount++;
         }
 
         /// <summary>Horizontal guard and random spread applied after every brick bounce, as in the game.</summary>

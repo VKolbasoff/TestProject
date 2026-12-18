@@ -96,6 +96,10 @@ namespace AstraBricks
         /// <summary>The token reaches the paddle top and is inside its width.</summary>
         bool Caught(Vector3 token)
         {
+            // A hidden paddle catches nothing: after the level finish the pickups just fall off the
+            // field and disappear, they must not apply effects to a finished run.
+            if (paddle == null || !paddle.gameObject.activeInHierarchy) return false;
+
             var paddlePosition = paddle.transform.position;
             if (token.y > paddle.TopEdgeY + halfSize) return false;
             if (token.y < paddlePosition.y - paddle.HalfHeight - halfSize) return false;

@@ -30,20 +30,23 @@ namespace AstraBricks
         [Tooltip("Points shown in the life bonus row. 999 = the longest number the row must hold.")]
         public int lifePoints = 999;
 
+        [Tooltip("Lives left shown in the life row: they run down to zero while the points count up.")]
+        public int lives = 3;
+
         [Tooltip("Level total shown in the report. 9999 = the longest number the row must hold.")]
         public int levelTotal = 9999;
 
         [Tooltip("All-time total shown in the report. 999999 = the longest number the row must hold.")]
         public int careerTotal = 999999;
 
-        [Header("Result line")]
-        [Tooltip("Level time shown in the result line, seconds.")]
+        [Header("Preview run")]
+        [Tooltip("Level time spent in the preview, seconds: the time row starts its countdown with what is left of the level limit.")]
         public float time = 61.3f;
 
-        [Tooltip("Lost balls shown in the result line.")]
+        [Tooltip("Lost balls of the preview run.")]
         public int ballLosses;
 
-        [Tooltip("Stable bricks left shown in the result line.")]
+        [Tooltip("Stable bricks left in the preview run.")]
         public int stableLeft = 2;
 
         float timer;
@@ -90,7 +93,7 @@ namespace AstraBricks
                 BallLosses = ballLosses,
                 BreakableLeft = 0,
                 StableLeft = stableLeft,
-                Lives = 0,
+                Lives = lives,
                 Score = 0
             };
 

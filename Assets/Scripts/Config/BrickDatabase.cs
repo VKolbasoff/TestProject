@@ -55,7 +55,7 @@ namespace AstraBricks
         [Tooltip("Points awarded when the brick breaks.")]
         public int points = 10;
 
-        [Tooltip("Stable brick: nothing breaks it except the piercing (comet) ball, which pays its points.")]
+        [Tooltip("Stable brick: nothing breaks it except the comet ball, which pays its points.")]
         public bool stable;
 
         [Tooltip("Comet proof: the comet ball bounces off this brick instead of breaking it. " +

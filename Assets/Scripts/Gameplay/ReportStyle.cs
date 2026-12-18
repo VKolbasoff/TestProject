@@ -13,9 +13,6 @@ namespace AstraBricks
     /// </summary>
     public class ReportStyle : MonoBehaviour
     {
-        [Tooltip("Result line under the stars.")]
-        public ReportLineStyle line = new ReportLineStyle();
-
         [Tooltip("Dark plate behind the report.")]
         public ReportBackdropStyle backdrop = new ReportBackdropStyle();
 
@@ -39,24 +36,6 @@ namespace AstraBricks
 
         [Tooltip("Leaving the report.")]
         public ReportLeaveStyle leave = new ReportLeaveStyle();
-    }
-
-    /// <summary>Result line under the stars.</summary>
-    [Serializable]
-    public class ReportLineStyle
-    {
-        [Header("Result line")]
-        [Tooltip("Show the result line. Off = only the rows, the stars and the plate are drawn.")]
-        public bool showText = false;
-
-        [Tooltip("Text when the stars are written as glyphs: {0} = star row, {1} = seconds, {2} = lost balls, {3} = frame bricks left.")]
-        public string format = "{0}\n{1:0.0}s";
-
-        [Tooltip("Text when the stars are drawn as pictures: {1} = seconds, {3} = frame bricks left.")]
-        public string noStarsFormat = "LEVEL CLEAR\n{1:0.0}s";
-
-        [Tooltip("Extra line for frame bricks left standing. Empty = no such line. {0} = how many.")]
-        public string stableLeftFormat = "{0} frame bricks left";
     }
 
     /// <summary>Dark plate behind the report.</summary>
@@ -140,7 +119,7 @@ namespace AstraBricks
         public float pause = 0.3f;
     }
 
-    /// <summary>Time bonus row: the clock left at the finish and the points it is worth.</summary>
+    /// <summary>Time bonus row: the clock left at the finish runs down to zero while the points it is worth count up.</summary>
     [Serializable]
     public class ReportTimeRow : ReportRowTiming
     {

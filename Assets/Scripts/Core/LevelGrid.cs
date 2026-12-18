@@ -102,7 +102,7 @@ namespace AstraBricks.Core
 
         public bool IsAlive(int index) => hits[index] > 0;
 
-        /// <summary>Stable brick: only the piercing ball can break it.</summary>
+        /// <summary>Stable brick: only the comet ball can break it.</summary>
         public bool IsStable(int index) => stable[index];
 
         /// <summary>Comet proof brick: the comet ball bounces off it instead of breaking it.</summary>
@@ -138,7 +138,30 @@ namespace AstraBricks.Core
             return true;
         }
 
-        /// <summary>Removes the brick outright, whatever hits it had left. Used by the piercing ball.</summary>
+        /// <summary>
+        /// Replaces the brick in a live cell with another kind: full hits of the new kind and new flags.
+        /// Keeps the alive and breakable counters in step. Empty cells stay empty.
+        /// </summary>
+        public void SetCell(int index, int hitsLeft, bool stableCell, bool cometProofCell)
+        {
+            if (index < 0 || index >= hits.Length || hitsLeft <= 0) return;
+
+            bool wasAlive = hits[index] > 0;
+            bool wasBreakable = wasAlive && !stable[index];
+            bool nowBreakable = !stableCell;
+
+            if (!wasAlive) AliveCount++;
+
+            if (wasBreakable && !nowBreakable) BreakableAlive--;
+            else if (!wasBreakable && nowBreakable) BreakableAlive++;
+
+            hits[index] = hitsLeft;
+            startHits[index] = hitsLeft;
+            stable[index] = stableCell;
+            cometProof[index] = cometProofCell;
+        }
+
+        /// <summary>Removes the brick outright, whatever hits it had left. Used by the comet ball.</summary>
         public bool KillCell(int index)
         {
             if (hits[index] <= 0) return false;

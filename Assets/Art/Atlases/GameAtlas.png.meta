@@ -3,8 +3,113 @@ guid: e49c0ebfaffd5404cb70f1f5370ce38f
 TextureImporter:
   internalIDToNameTable:
   - first:
+      213: -1303086371
+    second: ball_01
+  - first:
+      213: 3956913689296521533
+    second: ball_02
+  - first:
+      213: 5940338174261589571
+    second: bar_buff
+  - first:
+      213: -4706461287732021786
+    second: bar_debuff
+  - first:
+      213: -1696951782
+    second: block_01_stable_01
+  - first:
+      213: 463048654
+    second: block_invisible_01
+  - first:
+      213: -857202487
+    second: block_invisible_02
+  - first:
+      213: -995724323
+    second: bullet_01
+  - first:
+      213: 1090671514
+    second: bullet_02
+  - first:
+      213: 1544194102
+    second: bullet_03
+  - first:
+      213: -1952034807
+    second: commet_fire
+  - first:
+      213: 1089542925
+    second: debuff_life_down
+  - first:
+      213: -1710471786
+    second: debuff_narrow_bat
+  - first:
+      213: -1392012186
+    second: debuff_small_ball
+  - first:
+      213: 1940469871
+    second: explosion_01
+  - first:
+      213: 1522823280
+    second: gun_01
+  - first:
+      213: 1535319714
+    second: gun_02
+  - first:
+      213: 1980371506
+    second: gun_03
+  - first:
+      213: 267812614
+    second: gun_04
+  - first:
+      213: -414887107
+    second: life
+  - first:
+      213: -1897184654176399982
+    second: paddle_01_tech
+  - first:
+      213: 1894648035
+    second: pickup_comet_ball
+  - first:
+      213: 1899675949
+    second: pickup_extra_life
+  - first:
+      213: -477347518
+    second: pickup_fast_ball
+  - first:
+      213: -168287690
+    second: pickup_fireball
+  - first:
+      213: -603730057
+    second: pickup_gun
+  - first:
+      213: 2016476124
+    second: pickup_increase_bat
+  - first:
+      213: -726825954
+    second: pickup_slow_ball
+  - first:
+      213: 1103519219
+    second: pickup_three_ball
+  - first:
+      213: -22789562
+    second: screen_border
+  - first:
+      213: 157771544
+    second: star
+  - first:
+      213: -1396328087
+    second: star_bkg
+  - first:
       213: -1639387826
-    second: type_01_concrete
+    second: type_01_concrete_01
+  - first:
+      213: 361308624
+    second: type_01_concrete_02
+  - first:
+      213: -648426694
+    second: type_01_concrete_03
+  - first:
+      213: 103567712
+    second: type_01_concrete_04
   - first:
       213: 9066474915820893219
     second: type_01_glass_blue
@@ -36,17 +141,8 @@ TextureImporter:
       213: -7822476002750848058
     second: type_01_steel_red
   - first:
-      213: -1897184654176399982
-    second: paddle_01_tech
-  - first:
-      213: 3956913689296521533
-    second: ball_01
-  - first:
-      213: 5940338174261589571
-    second: bar_buff
-  - first:
-      213: -4706461287732021786
-    second: bar_debuff
+      213: -984067868
+    second: white_glow
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -410,7 +506,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: ball_01
+      name: ball_02
       rect:
         serializedVersion: 2
         x: 264
@@ -435,13 +531,13 @@ TextureImporter:
       name: bar_buff
       rect:
         serializedVersion: 2
-        x: 1
-        y: 214
-        width: 250
+        x: 50
+        y: 215
+        width: 154
         height: 12
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
-      border: {x: 100, y: 0, z: 100, w: 0}
+      border: {x: 53, y: 0, z: 55, w: 0}
       customData: 
       outline: []
       physicsShape: []
@@ -457,13 +553,13 @@ TextureImporter:
       name: bar_debuff
       rect:
         serializedVersion: 2
-        x: 1
+        x: 50
         y: 202
-        width: 250
+        width: 154
         height: 12
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
-      border: {x: 100, y: 0, z: 100, w: 0}
+      border: {x: 53, y: 0, z: 54, w: 0}
       customData: 
       outline: []
       physicsShape: []
@@ -591,7 +687,7 @@ TextureImporter:
         serializedVersion: 2
         x: 393
         y: 892
-        width: 133
+        width: 132
         height: 132
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -721,10 +817,10 @@ TextureImporter:
       name: star_bkg
       rect:
         serializedVersion: 2
-        x: 1
-        y: 331
-        width: 200
-        height: 200
+        x: 5
+        y: 336
+        width: 194
+        height: 193
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -743,10 +839,10 @@ TextureImporter:
       name: star
       rect:
         serializedVersion: 2
-        x: 216
-        y: 332
-        width: 200
-        height: 200
+        x: 219
+        y: 336
+        width: 195
+        height: 191
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -893,6 +989,490 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: block_01_stable_01
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 143
+        width: 141
+        height: 72
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 219dc3eef77b29447b7d9fab4709920b
+      internalID: -1696951782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ball_01
+      rect:
+        serializedVersion: 2
+        x: 927
+        y: 73
+        width: 77
+        height: 77
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 34adfd34b7322504d8ade71d0b1eb0f0
+      internalID: -1303086371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: commet_fire
+      rect:
+        serializedVersion: 2
+        x: 226
+        y: 527
+        width: 228
+        height: 226
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ebb222d556c274e4c9f3c74063158bad
+      internalID: -1952034807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: white_glow
+      rect:
+        serializedVersion: 2
+        x: 19
+        y: 245
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 53fa969fabc51a044919164fb321ff5f
+      internalID: -984067868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: block_invisible_01
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 144
+        width: 130
+        height: 75
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 10c2f6e032f054c44befacab433e4e13
+      internalID: 463048654
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: block_invisible_02
+      rect:
+        serializedVersion: 2
+        x: 725
+        y: 145
+        width: 133
+        height: 75
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d576a0e5168b394a9b74b5096e762a8
+      internalID: -857202487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gun_01
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 204
+        width: 36
+        height: 70
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9702b55bab4dfee429aa970bd7db8f56
+      internalID: 1522823280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gun_02
+      rect:
+        serializedVersion: 2
+        x: 301
+        y: 203
+        width: 32
+        height: 93
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 243f445ad15b1f147ae17b6fe25dbd01
+      internalID: 1535319714
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gun_03
+      rect:
+        serializedVersion: 2
+        x: 336
+        y: 204
+        width: 35
+        height: 114
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 22fe11c235a116149a6b2530ef80473b
+      internalID: 1980371506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gun_04
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 201
+        width: 42
+        height: 130
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 032bf073d9256494eabb7e00d75ff7dd
+      internalID: 267812614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_gun
+      rect:
+        serializedVersion: 2
+        x: 786
+        y: 761
+        width: 133
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 36d0f4446e03c99479db55f45c37bcd7
+      internalID: -603730057
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bullet_01
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 231
+        width: 55
+        height: 102
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 113a78a2657226144a94bfb72f41fbe2
+      internalID: -995724323
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bullet_02
+      rect:
+        serializedVersion: 2
+        x: 141
+        y: 227
+        width: 57
+        height: 106
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bdface9fc0b8d794aa17847b3aaeada5
+      internalID: 1090671514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bullet_03
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 197
+        width: 59
+        height: 134
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a7c2180effe23d4ea44f6a60dbd32e0
+      internalID: 1544194102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: debuff_concreat
+      rect:
+        serializedVersion: 2
+        x: 526
+        y: 892
+        width: 130
+        height: 132
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a28650591ca0bcb4c8613ae5921f440a
+      internalID: 1568621990
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: debuff_time
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 892
+        width: 132
+        height: 132
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 958159d1d2d37d34984edfa834d5e692
+      internalID: 413910094
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_standart_block
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 630
+        width: 135
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4bf7a3720c89ebb4d8c980199cc3511a
+      internalID: -990302964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_x2
+      rect:
+        serializedVersion: 2
+        x: 605
+        y: 630
+        width: 134
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4eff36ba6261a7f47a6237b78607dd0e
+      internalID: 1453933601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_time
+      rect:
+        serializedVersion: 2
+        x: 739
+        y: 630
+        width: 135
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9eaed1fbe1ac6394ab651fc5e8b00651
+      internalID: 1004858751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pickup_clay
+      rect:
+        serializedVersion: 2
+        x: 874
+        y: 630
+        width: 133
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 36c02bc8fa512e245be41363f70e0385
+      internalID: 918656358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: debuff_45
+      rect:
+        serializedVersion: 2
+        x: 788
+        y: 892
+        width: 132
+        height: 132
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 652062739e730c5409e513a281bc5317
+      internalID: -1163252473
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gear
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 465
+        width: 150
+        height: 150
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8bfdebbf3f383694c94b80b31d80ba85
+      internalID: 1165545798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -914,26 +1494,47 @@ TextureImporter:
       GameAtlas_4: 724645209
       GameAtlas_5: -726825954
       GameAtlas_6: -22454495
-      ball_01: 3956913689296521533
+      ball_01: -1303086371
+      ball_02: 3956913689296521533
       bar_buff: 5940338174261589571
       bar_debuff: -4706461287732021786
+      block_01_stable_01: -1696951782
+      block_invisible_01: 463048654
+      block_invisible_02: -857202487
+      bullet_01: -995724323
+      bullet_02: 1090671514
+      bullet_03: 1544194102
       commet_ball: 1894648035
+      commet_fire: -1952034807
+      debuff_45: -1163252473
+      debuff_concreat: 1568621990
       debuff_life_down: 1089542925
       debuff_narrow_bat: -1710471786
       debuff_small_ball: -1392012186
+      debuff_time: 413910094
       decrease_ball: 492126412
       explosion_01: 1940469871
       extra_life: 1899675949
       fireball: -168287690
+      gear: 1165545798
+      gun_01: 1522823280
+      gun_02: 1535319714
+      gun_03: 1980371506
+      gun_04: 267812614
       life: -414887107
       paddle_01_tech: -1897184654176399982
+      pickup_clay: 918656358
       pickup_comet_ball: 1894648035
       pickup_extra_life: 1899675949
       pickup_fast_ball: -477347518
       pickup_fireball: -168287690
+      pickup_gun: -603730057
       pickup_increase_bat: 2016476124
       pickup_slow_ball: -726825954
+      pickup_standart_block: -990302964
       pickup_three_ball: 1103519219
+      pickup_time: 1004858751
+      pickup_x2: 1453933601
       screen_border: -22789562
       small_ball: -1392012186
       star: 157771544
@@ -953,6 +1554,7 @@ TextureImporter:
       type_01_steel_green: 4429004797441216711
       type_01_steel_purple: -5465627714812437220
       type_01_steel_red: -7822476002750848058
+      white_glow: -984067868
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

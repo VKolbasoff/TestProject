@@ -12,8 +12,8 @@ namespace AstraBricks
         BallSpeed = 1,
         /// <summary>Adds extra balls. Instant: it has no duration and is not kept active.</summary>
         Multiball = 2,
-        /// <summary>Balls break bricks and fly through them instead of bouncing.</summary>
-        PiercingBall = 3,
+        /// <summary>Comet ball: breaks bricks and flies through them instead of bouncing.</summary>
+        CometBall = 3,
         /// <summary>Points awarded per brick, multiplied.</summary>
         ScoreMultiplier = 4,
         /// <summary>Balls stick to the paddle and wait for a launch.</summary>
@@ -25,7 +25,17 @@ namespace AstraBricks
         /// <summary>One life taken away. Instant: it has no duration and is not kept active.</summary>
         RemoveLife = 8,
         /// <summary>Fireballs blow up the touched brick together with its neighbours.</summary>
-        Fireball = 9
+        Fireball = 9,
+        /// <summary>Paddle guns: a gun on each end of the paddle. Each catch raises the gun level, up to the pickup amount.</summary>
+        Guns = 10,
+        /// <summary>Adds seconds to the level time limit. Instant: it has no duration and is not kept active.</summary>
+        ExtraTime = 11,
+        /// <summary>Converts every standing brick into the target brick type in a wave. Instant: it has no duration and is not kept active.</summary>
+        ConvertBricks = 12,
+        /// <summary>Takes seconds off the level time limit. Instant: it has no duration and is not kept active.</summary>
+        RemoveTime = 13,
+        /// <summary>The ball always bounces off the paddle at a fixed angle from vertical: the contact point only picks the side.</summary>
+        Angle45 = 14
     }
 
     /// <summary>
@@ -44,10 +54,13 @@ namespace AstraBricks
         [Tooltip("What the pickup changes while it lasts.")]
         public PickupTarget target = PickupTarget.PaddleWidth;
 
+        [Tooltip("Effects of these kinds that this pickup cancels the moment it is caught. The new pickup wins: the old one stops at once and its timer is gone.")]
+        public PickupTarget[] cancels = new PickupTarget[0];
+
         [Tooltip("Multiplier applied to the target. Above 1 makes it bigger or faster, below 1 smaller or slower.")]
         public float multiplier = 1.5f;
 
-        [Tooltip("How many items a counting pickup adds. Used by Multiball: the number of extra balls.")]
+        [Tooltip("How many items a counting pickup adds. Used by Multiball: the number of extra balls. Used by Guns: the highest gun level the buff can reach. Used by ExtraTime: seconds added to the level limit. Used by RemoveTime: seconds taken off the level limit. Used by Angle45: the fixed bounce angle from vertical, degrees.")]
         [Min(1)]
         public int amount = 2;
 
@@ -66,6 +79,13 @@ namespace AstraBricks
 
         [Tooltip("True for a debuff: the token is drawn with the tint as is, buffs stay bright.")]
         public bool isDebuff;
+
+        [Tooltip("Brick type number from BrickDatabase that a converting pickup turns every brick into. Used by ConvertBricks.")]
+        [Min(0)]
+        public int targetBrick = 0;
+
+        [Tooltip("Direction of the conversion wave, used by ConvertBricks: true = left to right, false = right to left.")]
+        public bool waveLeftToRight = true;
     }
 
     /// <summary>

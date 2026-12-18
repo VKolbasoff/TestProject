@@ -1,4 +1,5 @@
 using System;
+using AstraBricks.Core;
 using TMPro;
 using UnityEngine;
 
@@ -60,7 +61,7 @@ namespace AstraBricks
 
         [Tooltip("Level mask: when set, the grid is built from this text instead of the row bands. " +
                  "One line per row, '.' empty, '1'-'5' glass colours, '#' steel, 'b' blue steel, " +
-                 "'H' hard, 'S' stable (comet only), 'I' invisible. Rows and columns come from the text.")]
+                 "'H' hard, 'S' stable (comet only), 'I' invisible, 'J' the second invisible. Rows and columns come from the text.")]
         public TextAsset layout;
 
         [Tooltip("Campaign levels in play order. When not empty, the level is taken from here instead of the single layout above.")]
@@ -329,6 +330,10 @@ namespace AstraBricks
 
         [Tooltip("Size of the falling token in units.")]
         public float size = 6f;
+
+        [Tooltip("Delay between columns while a pickup converts the whole field, seconds. The wave moves one column per step.")]
+        [Min(0f)]
+        public float convertWaveColumnDelay = 0.05f;
     }
 
     /// <summary>Score presentation: rolling behaviour and text look.</summary>
@@ -380,6 +385,9 @@ namespace AstraBricks
         [Tooltip("Fireball explosion: played once per blast.")]
         public Sound explosion = new Sound();
 
+        [Tooltip("Paddle guns: one shot of a volley. Empty clips = silent.")]
+        public Sound gunShot = new Sound();
+
         [Tooltip("Level lost: the last life is gone. The level restarts after the clip finishes.")]
         public Sound lose = new Sound();
 
@@ -391,8 +399,8 @@ namespace AstraBricks
     [Serializable]
     public class TelemetrySettings
     {
-        [Tooltip("Record a session file while playing. Works in any build: switch it off before a store release.")]
-        public bool enabled = true;
+        [Tooltip("Record a session file while playing. The only switch: works in any build. Off by default, so a store release records only when the flag is turned on here.")]
+        public bool enabled = false;
 
         [Tooltip("Folder for session files. Empty = persistent data folder / Telemetry.")]
         public string directory = "";
@@ -471,6 +479,69 @@ namespace AstraBricks
         public float buffSpawnGrace = 0.25f;
     }
 
+    /// <summary>Fireball buff: how big its blast is.</summary>
+    [Serializable]
+    public class FireballSettings
+    {
+        [Min(0)]
+        [Tooltip("Bricks destroyed next to the one the ball touched. 0 = only the touched brick, " +
+                 "1 = one more of its neighbours, 8 = the whole ring around it.")]
+        public int extraBlocks = 1;
+    }
+
+    /// <summary>Paddle guns: the buff that turns both ends of the paddle into cannons.</summary>
+    [Serializable]
+    public class GunSettings
+    {
+        [Tooltip("Gun sprites by upgrade level: index 0 = level 1 (shortest barrel), the last one = the highest level. Taken from the atlas.")]
+        public Sprite[] levels = new Sprite[0];
+
+        [Tooltip("Bullet sprites. One sprite = every shot uses it. Several sprites = volleys take them in turn, so different looks can be compared live.")]
+        public Sprite[] bulletSprites = new Sprite[0];
+
+        [Tooltip("Seconds between two volleys. Both guns shoot together.")]
+        public float fireInterval = 0.55f;
+
+        [Tooltip("Bullet speed, units per second.")]
+        public float bulletSpeed = 120f;
+
+        [Min(0)]
+        [Tooltip("Hits a bullet takes off the brick it meets. 0 = bullets do no damage.")]
+        public int damage = 1;
+
+        [Tooltip("Gun sprite scale next to the atlas pixels. 1 = the paddle is 5 units tall and the atlas is 10.8 px per unit.")]
+        public float gunScale = 1f;
+
+        [Tooltip("Bullet sprite scale next to the atlas pixels.")]
+        public float bulletScale = 1f;
+
+        [Tooltip("Distance of the gun mount from the side edge of the paddle, units. " +
+                 "The round ports of paddle_01_tech sit 13 px from the edge: 13 / 10.8 = 1.2037.")]
+        public float mountInset = 1.2037f;
+
+        [Tooltip("Height of the gun mount above the paddle centre, units. " +
+                 "The ports sit 6.5 px above the centre of the 59 px tall sprite: 6.5 * (5 / 59) = 0.55.")]
+        public float mountHeight = 0.55f;
+
+        [Tooltip("Sorting order of the gun sprites. The paddle sprite is 10, so 9 keeps the guns behind it: they slide out from behind the paddle.")]
+        public int gunSortingOrder = 9;
+
+        [Tooltip("Sorting order of the bullets. The ball is 11.")]
+        public int bulletSortingOrder = 11;
+
+        [Tooltip("First move on pickup: seconds the lying gun slides out from behind the paddle to its port. 0 = no slide.")]
+        public float slideTime = 0.18f;
+
+        [Tooltip("Second move on pickup: seconds the gun turns from lying flat to pointing up at its port. 0 = no turn.")]
+        public float rotateTime = 0.2f;
+
+        [Tooltip("Third move on pickup: seconds the upright gun lowers from the hidden height to the mount height. 0 = it lands at the mount at once.")]
+        public float dropTime = 0.15f;
+
+        [Tooltip("Height above the paddle centre where the guns hide and slide out from behind the paddle, units. 0 keeps the lying gun fully hidden behind the paddle body.")]
+        public float spawnHeight = 0f;
+    }
+
     /// <summary>Lives in Assets/Config/GameConfig.asset and is edited in the inspector.
     /// Values are read every frame, so they can be changed live in Play mode.
     /// Sections are nested serializable classes, so the inspector shows them as foldouts.
@@ -499,6 +570,12 @@ namespace AstraBricks
         [Tooltip("Buff and debuff drops.")]
         public PickupSettings pickups = new PickupSettings();
 
+        [Tooltip("Fireball buff: how big its blast is.")]
+        public FireballSettings fireball = new FireballSettings();
+
+        [Tooltip("Paddle guns: sprites by upgrade level, bullet, rate of fire and mounts.")]
+        public GunSettings guns = new GunSettings();
+
         [Tooltip("Camera feedback.")]
         public CameraSettings camera = new CameraSettings();
 
@@ -519,6 +596,39 @@ namespace AstraBricks
         public TelemetrySettings telemetry = new TelemetrySettings();
 
         static GameConfig runtimeFallback;
+
+        /// <summary>
+        /// Core parameters of this config: the one place that knows how GameConfig maps onto FieldParams.
+        /// Pickup multipliers are not applied here, the gameplay layer does that when it syncs the world,
+        /// because the core must stay free of the modifier service.
+        /// </summary>
+        public FieldParams ToFieldParams()
+        {
+            return new FieldParams
+            {
+                Width = field.width,
+                Height = field.height,
+                WallThickness = field.wallThickness,
+
+                BallRadius = ball.radius,
+                BallSpeed = ball.speed,
+                MaxDeviation = ball.maxDeviation,
+                RandomDeviation = ball.randomDeviation,
+                StartAngleSpread = ball.startAngleSpread,
+
+                PaddleWidth = paddle.width,
+                PaddleHeight = paddle.height,
+                PaddleHeightAboveBottom = paddle.heightAboveBottom,
+                PaddleBoundAngle = paddle.boundDirection,
+                PaddleFollowTime = paddle.followTime,
+                PaddleMaxCatchUpSpeed = paddle.maxCatchUpSpeed,
+
+                BrickHeight = bricks.height,
+                BrickTopOffset = bricks.topOffset,
+
+                FireballExtraBlocks = fireball.extraBlocks
+            };
+        }
 
         /// <summary>Returns the assigned asset, or a temporary one with default values when none is set.</summary>
         public static GameConfig Resolve(GameConfig assigned)

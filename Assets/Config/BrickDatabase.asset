@@ -141,7 +141,7 @@ MonoBehaviour:
   - number: 12
     material: 1
     color: 3
-    sprite: {fileID: 68128875895548381, guid: b7d476ba2c554744a8dc750e85ff9dbd, type: 3}
+    sprite: {fileID: -1696951782, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     stages: []
     hits: 1
     breakShakeDuration: 0.12
@@ -152,13 +152,26 @@ MonoBehaviour:
   - number: 13
     material: 0
     color: 4
-    sprite: {fileID: 5635184895414706622, guid: 8b6e213070e073e4eb889ca8041580ef, type: 3}
+    sprite: {fileID: 463048654, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     stages:
     - {fileID: 0}
-    - {fileID: 5635184895414706622, guid: 8b6e213070e073e4eb889ca8041580ef, type: 3}
+    - {fileID: 463048654, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     hits: 2
     breakShakeDuration: 0.12
     points: 30
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
+  - number: 14
+    material: 0
+    color: 4
+    sprite: {fileID: -857202487, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages:
+    - {fileID: 0}
+    - {fileID: -857202487, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    hits: 2
+    breakShakeDuration: 0.12
+    points: 35
     stable: 0
     cometProof: 0
     steadyOnHit: 0

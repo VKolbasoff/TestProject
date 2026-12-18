@@ -27,6 +27,11 @@ namespace AstraBricks
         TMP_Text createdLabel;
         string shownText;
 
+        // Last visibility the clock itself asked of its label: the label is toggled only when this
+        // changes, so a hide from outside (the level briefing, the settings) is not undone every frame.
+        bool appliedActive;
+        bool hasAppliedActive;
+
         GameConfig Cfg => GameConfig.Resolve(config);
 
         void Update()
@@ -57,18 +62,20 @@ namespace AstraBricks
             // Only the clock in use may draw: older previews left copies that keep their frozen time.
             HideOtherClocks(text);
 
-            if (!clock.show)
-            {
-                if (text.gameObject.activeSelf) text.gameObject.SetActive(false);
-                return;
-            }
-
-            if (!text.gameObject.activeSelf) text.gameObject.SetActive(true);
+            ApplyVisibility(text, clock.show);
+            if (!clock.show) return;
 
             ApplyLayout(text, clock);
             ApplyStyle(text, clock);
 
+            // The level limit can grow in play when the Extra time pickup is caught.
             float limit = Mathf.Max(0f, Cfg.rating.levelTimeSeconds);
+            if (Application.isPlaying)
+            {
+                var source = ResolveBall();
+                if (source != null) limit = source.LevelTimeLimit;
+            }
+
             float left = TimeLeft(limit);
 
             string value = Format(left, clock.format);
@@ -81,6 +88,21 @@ namespace AstraBricks
             bool warning = clock.warningSeconds > 0f && left <= clock.warningSeconds;
             var tint = warning ? clock.warningColor : ClockColor();
             if (text.color != tint) text.color = tint;
+        }
+
+        /// <summary>
+        /// Turns the label on and off only when the clock setting itself changes. A screen on top of
+        /// the HUD (the level briefing, the settings) hides the clock for as long as it is up, and the
+        /// clock must not bring its label back while that screen is there.
+        /// </summary>
+        void ApplyVisibility(TMP_Text text, bool show)
+        {
+            if (hasAppliedActive && appliedActive == show) return;
+
+            hasAppliedActive = true;
+            appliedActive = show;
+
+            if (text.gameObject.activeSelf != show) text.gameObject.SetActive(show);
         }
 
         /// <summary>Colour of the running clock: the score colour, so both HUD numbers read as one family.</summary>
@@ -118,8 +140,7 @@ namespace AstraBricks
             int minutes = total / 60;
             int rest = total % 60;
 
-            string format = string.IsNullOrEmpty(pattern) ? "{0}:{1:00}" : pattern;
-            return string.Format(format, minutes, rest);
+            return SafeFormat.Format(pattern, "{0}:{1:00}", minutes, rest);
         }
 
         /// <summary>Top edge of the canvas, middle column: only the offset is tuned in the config.</summary>

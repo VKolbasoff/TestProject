@@ -11,7 +11,8 @@ namespace AstraBricks
     /// Records a play session to a JSONL file for tuning the level simulator.
     /// One line per event: the level layout and the tuning values, paddle and ball positions every frame,
     /// and every brick, paddle and wall contact the ball made.
-    /// Editor and development builds only: in a release build this component does nothing at all.
+    /// The only switch is GameConfig.telemetry.enabled: it works in any build, so recording is turned on
+    /// in the settings (inspector or Astra Bricks/Telemetry/Toggle Recording) and is off by default.
     /// </summary>
     [DefaultExecutionOrder(1000)]
     public class TelemetryRecorder : MonoBehaviour
@@ -54,7 +55,6 @@ namespace AstraBricks
 
         void Start()
         {
-            if (!IsSupported()) return;
             if (Settings == null || !Settings.enabled) return;
             if (ball == null) return;
             if (!Open()) return;
@@ -68,15 +68,6 @@ namespace AstraBricks
             ball.BallLost += OnBallLost;
 
             active = true;
-        }
-
-        /// <summary>
-        /// Recording works in any build and is switched by GameConfig.telemetry.enabled.
-        /// Keep the flag off in a store release: the recorder writes a file every session.
-        /// </summary>
-        static bool IsSupported()
-        {
-            return true;
         }
 
         void LateUpdate()

@@ -41,14 +41,14 @@ MonoBehaviour:
     steelBottomShare: 0.5
     glassBottomRows: 2
   paddle:
-    width: 25
+    width: 30
     height: 5
     heightAboveBottom: 12
     controlMode: 0
-    swipeSensitivity: 30
+    swipeSensitivity: 40
     keyboardSpeed: 120
-    followTime: 0.03
-    maxCatchUpSpeed: 400
+    followTime: 0.02
+    maxCatchUpSpeed: 500
     boundDirection: 65
     hitDipMin: 0.3
     hitDipMax: 0.7
@@ -59,8 +59,8 @@ MonoBehaviour:
     barSpacing: -2.43
     buffBarWidthShare: 1
     debuffBarWidthShare: 1
-    buffBarInset: 0
-    debuffBarInset: 0
+    buffBarInset: 4.17
+    debuffBarInset: 4.17
   ball:
     speed: 100
     radius: 2.5
@@ -80,13 +80,37 @@ MonoBehaviour:
     dropMode: 1
     dropChance: 0.5
     blocksBetweenMin: 2
-    blocksBetweenMax: 2
+    blocksBetweenMax: 3
     launchSpeedMin: 22
     launchSpeedMax: 30
     launchAngle: 14
     gravity: 70
     wallBounce: 0.7
     size: 12
+    convertWaveColumnDelay: 0.05
+  fireball:
+    extraBlocks: 1
+  guns:
+    levels:
+    - {fileID: 1522823280, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    - {fileID: 1535319714, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    - {fileID: 1980371506, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    - {fileID: 267812614, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    bulletSprites:
+    - {fileID: -995724323, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    fireInterval: 0.55
+    bulletSpeed: 120
+    damage: 1
+    gunScale: 1
+    bulletScale: 1
+    mountInset: -1.5
+    mountHeight: -3.2
+    gunSortingOrder: 9
+    bulletSortingOrder: 11
+    slideTime: 0.18
+    rotateTime: 0.2
+    dropTime: 0.15
+    spawnHeight: 0
   camera:
     debuffShakeAmount: 1.5
     debuffShakeDuration: 0.3
@@ -112,7 +136,7 @@ MonoBehaviour:
     format: '{0}:{1:00}'
     fontSize: 50
     font: {fileID: 11400000, guid: 15512fc43ab0a6a4097e12592e75aa43, type: 2}
-    warningColor: {r: 0.03137255, g: 0.0627451, b: 0.74509805, a: 1}
+    warningColor: {r: 1, g: 0.3, b: 0.3, a: 1}
     warningSeconds: 30
   rating:
     enabled: 1
@@ -140,7 +164,7 @@ MonoBehaviour:
       - {fileID: 8300000, guid: 30383064660346941bee226ea57f19f3, type: 3}
       - {fileID: 8300000, guid: 9c23190b089757946a22a57440544ef0, type: 3}
       - {fileID: 8300000, guid: c395ecee5caedf54a8401236181d61ff, type: 3}
-      volume: 0.85
+      volume: 1
       pitchRandom: 0.03
     debuffPickup:
       clips:
@@ -150,7 +174,7 @@ MonoBehaviour:
     steelBlockHit:
       clips:
       - {fileID: 8300000, guid: d06659a45cb35b949bc3d52aec5aa200, type: 3}
-      volume: 0.9
+      volume: 1
       pitchRandom: 0.04
     invisibleBlockReveal:
       clips:
@@ -162,6 +186,11 @@ MonoBehaviour:
       - {fileID: 8300000, guid: 6daa69e7df20a3f469f110d221852eec, type: 3}
       volume: 1
       pitchRandom: 0.06
+    gunShot:
+      clips:
+      - {fileID: 8300000, guid: 0b6dcfc342b574d4398a5e094ad948f9, type: 3}
+      volume: 0.8
+      pitchRandom: 0.05
     lose:
       clips:
       - {fileID: 8300000, guid: 8c970d00b14e0e644ada7844da861ded, type: 3}
@@ -173,7 +202,7 @@ MonoBehaviour:
       volume: 0.3
       pitchRandom: 0
   telemetry:
-    enabled: 1
+    enabled: 0
     directory: 
     sampleEveryFrames: 1
     recordDirection: 1

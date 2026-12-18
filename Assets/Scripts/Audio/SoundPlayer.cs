@@ -90,6 +90,12 @@ namespace AstraBricks
             Play(Cfg.sounds.explosion);
         }
 
+        /// <summary>Paddle guns shoot a volley: one sound for both guns.</summary>
+        public void PlayGunShot()
+        {
+            Play(Cfg.sounds.gunShot);
+        }
+
         /// <summary>Level lost. Returns the clip length, so the caller can let it play out before a reload.</summary>
         public float PlayLose()
         {

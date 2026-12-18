@@ -35,6 +35,14 @@ namespace AstraBricks
         int brokenSinceDrop;
         int nextDropAfter = -1;
 
+        // Conversion wave: every standing brick turns into convertType column by column.
+        BrickType convertType;
+        bool convertLeftToRight;
+        bool converting;
+        int convertColumn;
+        float convertTimer;
+        BallController convertBall;
+
         /// <summary>
         /// True when the layout showed at least one brick right after the build. A level built entirely
         /// from invisible bricks keeps its secret: the automatic reveal is off there.
@@ -108,6 +116,75 @@ namespace AstraBricks
         {
             int s = Signature();
             if (s != signature) Rebuild(s);
+
+            UpdateConvertWave();
+        }
+
+        /// <summary>
+        /// Converts every standing brick into the given type of the database, column by column with a
+        /// small delay, left to right or right to left. The wave starts at once; a new wave replaces an
+        /// unfinished one.
+        /// </summary>
+        public void ConvertAll(int brickNumber, bool leftToRight)
+        {
+            var database = Cfg.bricks.database;
+            var type = database != null ? database.Find(brickNumber) : null;
+            if (type == null) return;
+
+            convertType = type;
+            convertLeftToRight = leftToRight;
+            converting = true;
+            convertColumn = 0;
+            convertTimer = 0f;
+            convertBall = FindAnyObjectByType<BallController>();
+
+            StepConvertWave();
+        }
+
+        /// <summary>Moves the conversion wave one column every convertWaveColumnDelay seconds.</summary>
+        void UpdateConvertWave()
+        {
+            if (!converting) return;
+
+            convertTimer -= Time.deltaTime;
+            if (convertTimer > 0f) return;
+
+            StepConvertWave();
+        }
+
+        /// <summary>
+        /// Converts one column of the wave: the whole column turns at once, then the wave moves to
+        /// the next one. Bricks that are already breaking are left alone.
+        /// </summary>
+        void StepConvertWave()
+        {
+            if (!converting || convertType == null)
+            {
+                converting = false;
+                return;
+            }
+
+            int col = convertLeftToRight ? convertColumn : columns - 1 - convertColumn;
+
+            if (col >= 0 && col < columns)
+            {
+                for (int row = 0; row < rows; row++)
+                {
+                    int index = row * columns + col;
+                    var brick = BrickAt(index);
+                    if (brick == null || brick.IsBreaking) continue;
+
+                    cellTypes[index] = convertType;
+                    brick.Convert(convertType);
+
+                    if (convertBall != null) convertBall.SyncCellType(index, convertType);
+                }
+            }
+
+            convertColumn++;
+            convertTimer = Mathf.Max(0f, Cfg.pickups.convertWaveColumnDelay);
+
+            if (convertColumn >= columns) converting = false;
         }
 
         /// <summary>Layout settings fingerprint: when it changes, the grid is rebuilt.</summary>
@@ -228,6 +305,17 @@ namespace AstraBricks
         /// <summary>Grid from a level mask: only the cells the mask marks are filled.</summary>
         void BuildFromMask(GameConfig cfg, Transform root, LevelMask mask)
         {
+            // An empty mask (an empty file or only comment lines) leaves the grid empty: the level
+            // plays as a sandbox with the usual warning, instead of reading cells that do not exist.
+            if (mask == null || mask.Cols <= 0 || mask.Rows <= 0)
+            {
+                columns = 0;
+                rows = 0;
+                cellBricks = new Brick[0];
+                cellTypes = new BrickType[0];
+                return;
+            }
+
             columns = Mathf.Max(1, mask.Cols);
             rows = Mathf.Max(1, mask.Rows);
 
@@ -264,6 +352,36 @@ namespace AstraBricks
             }
         }
 
+        /// <summary>
+        /// Invisible brick type: 'I' takes the first one by number, 'J' the second one.
+        /// A type counts as invisible when it has two hits and its first stage is empty.
+        /// </summary>
+        static BrickType InvisibleFor(int symbol, BrickType[] types)
+        {
+            bool wantSecond = symbol == LevelMask.SymbolInvisible2;
+            BrickType first = null;
+            BrickType second = null;
+
+            for (int i = 0; i < types.Length; i++)
+            {
+                var t = types[i];
+                if (t == null) continue;
+                if (!(t.hits == 2 && t.stages != null && t.stages.Length > 0 && t.stages[0] == null)) continue;
+
+                if (first == null || t.number < first.number)
+                {
+                    second = first;
+                    first = t;
+                }
+                else if (second == null || t.number < second.number)
+                {
+                    second = t;
+                }
+            }
+
+            return wantSecond && second != null ? second : first;
+        }
+
         /// <summary>Mask character to brick type: colour number for glass, letter marks for special bricks.</summary>
         static BrickType TypeForSymbol(int symbol, BrickType[] types, BrickType[] steel)
         {
@@ -278,7 +396,10 @@ namespace AstraBricks
                 }
             }
 
-            if (symbol == LevelMask.SymbolHard || symbol == LevelMask.SymbolStable || symbol == LevelMask.SymbolInvisible)
+            if (symbol == LevelMask.SymbolInvisible || symbol == LevelMask.SymbolInvisible2)
+                return InvisibleFor(symbol, types);
+
+            if (symbol == LevelMask.SymbolHard || symbol == LevelMask.SymbolStable)
             {
                 BrickType match = null;
 
@@ -287,9 +408,7 @@ namespace AstraBricks
                     var t = types[i];
                     if (t == null) continue;
 
-                    bool ok = symbol == LevelMask.SymbolStable ? t.stable
-                            : symbol == LevelMask.SymbolInvisible ? t.hits == 2 && t.stages != null && t.stages.Length > 0 && t.stages[0] == null
-                            : t.hits >= 4;
+                    bool ok = symbol == LevelMask.SymbolStable ? t.stable : t.hits >= 4;
 
                     if (!ok) continue;
 
@@ -347,6 +466,15 @@ namespace AstraBricks
             for (int row = 0; row < bandRows; row++)
             {
                 var type = TypeForRow(row, bandRows, steelRows, glassRows, types, glass, steel);
+
+                // No catalogue entry for this row: leave it empty. A brick without a type would have no
+                // sprite and no hits in the grid, so it could never be broken or even be seen.
+                if (type == null)
+                {
+                    Debug.LogWarning("[bricks] no brick type for row " + row + "/" + bandRows
+                        + ": the brick database has no glass or steel types, the row stays empty.", this);
+                    continue;
+                }
 
                 for (int col = 0; col < cols; col++)
                 {
@@ -427,6 +555,9 @@ namespace AstraBricks
             cellTypes = new BrickType[0];
             columns = 0;
             rows = 0;
+
+            converting = false;
+            convertType = null;
         }
 
         Brick CreateBrick(Transform root, int col, int row, BrickType type, Vector3 position, Vector2 size)
@@ -591,7 +722,7 @@ namespace AstraBricks
         }
 
         /// <summary>Scale that makes the sprite match the cell exactly.</summary>
-        static Vector3 SpriteScale(Sprite sprite, Vector2 size)
+        public static Vector3 SpriteScale(Sprite sprite, Vector2 size)
         {
             if (sprite == null) return Vector3.one;
             var bounds = sprite.bounds.size;
