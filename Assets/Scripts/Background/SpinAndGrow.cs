@@ -4,9 +4,12 @@ namespace AstraBricks
 {
     /// <summary>
     /// Ambient motion for a decorative picture (VFX / background prop): a constant spin in the screen
-    /// plane plus a slow grow pulse of the object. Runs on unscaled time, the same as the background
-    /// layers, so it keeps moving while the game is paused. The scale fields are multipliers over the
-    /// scale authored in the transform, so the picture keeps its size from the scene.
+    /// plane plus a slow grow pulse of the object. Runs on unscaled game time, the same as the background
+    /// layers, so it keeps moving while the game is paused. The phase is read from the absolute game clock
+    /// (not an accumulator that starts when the object wakes up): a level reload or a restart continues the
+    /// motion where it was instead of snapping the picture back to its first frame.
+    /// The scale fields are multipliers over the scale authored in the transform, so the picture keeps
+    /// its size from the scene.
     /// </summary>
     public class SpinAndGrow : MonoBehaviour
     {
@@ -39,42 +42,54 @@ namespace AstraBricks
         public bool unscaledTime = true;
 
         Vector3 baseScale;
-        float elapsed;
+        Quaternion baseRotation;
+        bool cached;
+
+        /// <summary>Game clock: absolute unscaled (or scaled) time since the play session started, the same for every level.</summary>
+        float Now => unscaledTime ? Time.unscaledTime : Time.time;
 
         void Awake()
         {
-            baseScale = transform.localScale;
+            Cache();
         }
 
         void OnEnable()
         {
-            elapsed = 0f;
-            if (baseScale == Vector3.zero) baseScale = transform.localScale;
-            ApplyScale();
+            Cache();
+            if (Application.isPlaying) Apply();
+        }
+
+        /// <summary>Remembers the authored pose once, so the motion is always computed from the prefab values.</summary>
+        void Cache()
+        {
+            if (cached) return;
+            baseScale = transform.localScale;
+            baseRotation = transform.rotation;
+            cached = true;
         }
 
         void Update()
         {
             if (!Application.isPlaying) return;
-
-            float dt = unscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
-            if (spinSpeed != 0f) transform.Rotate(0f, 0f, spinSpeed * dt, Space.World);
-
-            if (growDuration > 0f) elapsed += dt;
-            ApplyScale();
+            Apply();
         }
 
-        /// <summary>Applies the grow cycle at the current elapsed time.</summary>
-        void ApplyScale()
+        /// <summary>Applies spin and grow at the current game time.</summary>
+        void Apply()
         {
             if (baseScale == Vector3.zero) return;
+
+            float now = Now;
+
+            if (spinSpeed != 0f)
+                transform.rotation = Quaternion.AngleAxis(spinSpeed * now, Vector3.forward) * baseRotation;
 
             float t;
             bool solo = growMode == GrowMode.Once;
             if (growDuration <= 0f) t = solo ? 1f : 0f;
             else
             {
-                float phase = elapsed / growDuration;
+                float phase = now / growDuration;
                 if (solo) t = Mathf.Clamp01(phase);
                 else if (growMode == GrowMode.Loop) t = Mathf.Repeat(phase, 1f);
                 else
