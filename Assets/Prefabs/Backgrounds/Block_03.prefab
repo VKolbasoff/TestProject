@@ -126,11 +126,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ff40cbb454167d4099468009bb752af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.SpinAndGrow
-  spinSpeed: 0.5
+  spinSpeed: 1
   growMode: 1
-  startScale: 1
+  startScale: 0.75
   endScale: 1.5
-  growDuration: 60
+  growDuration: 50
   unscaledTime: 1
 --- !u!1 &2700698356044241352
 GameObject:
@@ -193,7 +193,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 5.275, y: 5.7, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7107194511567938195}
@@ -224,7 +224,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 61aa0180a32a2174e9dddec804c7a226, type: 2}
+  - {fileID: 0}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
