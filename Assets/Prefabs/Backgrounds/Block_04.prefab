@@ -27,11 +27,11 @@ Transform:
   m_GameObject: {fileID: 147452403872732133}
   serializedVersion: 2
   m_LocalRotation: {x: 0.64278764, y: 0, z: 0, w: 0.7660445}
-  m_LocalPosition: {x: 0, y: 3.81, z: 24.7}
+  m_LocalPosition: {x: 0, y: 1.7, z: 24.7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 4052972851278904360}
+  m_Father: {fileID: 433188958279751837}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!198 &8120848698802322069
 ParticleSystem:
@@ -4864,7 +4864,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 30}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 5.275, y: 5.7, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4052972851278904360}
@@ -4981,11 +4981,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4587653850009514667}
-  - {fileID: 5830537960419586271}
-  - {fileID: 2437102037206672143}
-  - {fileID: 8076753436460304523}
   - {fileID: 2008746601088707230}
+  - {fileID: 433188958279751837}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4608806458251505977
@@ -5035,11 +5032,11 @@ Transform:
   m_GameObject: {fileID: 1419941123099289918}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.53, y: 3.76, z: 22}
+  m_LocalPosition: {x: 0.53, y: 1.6500001, z: 22}
   m_LocalScale: {x: 37.3, y: 37.3, z: 37.3}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 4052972851278904360}
+  m_Father: {fileID: 433188958279751837}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &577745526402780377
 MeshFilter:
@@ -5129,9 +5126,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4587653850009514667}
   - component: {fileID: 617976995253399501}
-  - component: {fileID: 8810746570447104730}
   m_Layer: 0
-  m_Name: black_hole_04
+  m_Name: Hole
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5146,11 +5142,11 @@ Transform:
   m_GameObject: {fileID: 1539097365181821865}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.11, z: 23}
+  m_LocalPosition: {x: 0, y: 0, z: 23}
   m_LocalScale: {x: 10, y: 10, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 4052972851278904360}
+  m_Father: {fileID: 433188958279751837}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &617976995253399501
 SpriteRenderer:
@@ -5212,24 +5208,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!114 &8810746570447104730
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1539097365181821865}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ff40cbb454167d4099468009bb752af, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.SpinAndGrow
-  spinSpeed: 2
-  growMode: 1
-  startScale: 1
-  endScale: 1.2
-  growDuration: 12
-  unscaledTime: 1
 --- !u!1 &2323623782437791620
 GameObject:
   m_ObjectHideFlags: 0
@@ -5257,11 +5235,11 @@ Transform:
   m_GameObject: {fileID: 2323623782437791620}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 3.81, z: 24.7}
+  m_LocalPosition: {x: 0, y: 1.7, z: 24.7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 4052972851278904360}
+  m_Father: {fileID: 433188958279751837}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!198 &2355334923096928692
 ParticleSystem:
@@ -10066,3 +10044,74 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!1 &2644001607510132193
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 433188958279751837}
+  - component: {fileID: 6158598223680614454}
+  - component: {fileID: 9060890761460238654}
+  m_Layer: 0
+  m_Name: black_hole_04
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &433188958279751837
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2644001607510132193}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 2.11, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4587653850009514667}
+  - {fileID: 5830537960419586271}
+  - {fileID: 2437102037206672143}
+  - {fileID: 8076753436460304523}
+  m_Father: {fileID: 4052972851278904360}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6158598223680614454
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2644001607510132193}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ff40cbb454167d4099468009bb752af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.SpinAndGrow
+  spinSpeed: 2
+  growMode: 1
+  startScale: 1
+  endScale: 1.2
+  growDuration: 12
+  unscaledTime: 1
+--- !u!114 &9060890761460238654
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2644001607510132193}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 347523ddee914c4498d6062be7d273f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.AsteroidDrift
+  targetCamera: {fileID: 0}
+  speed: {x: 0.5, y: 0}
+  spinSpeed: 0
+  wrap: 1
