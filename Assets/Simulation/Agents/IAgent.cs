@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AstraBricks.Core;
 
 namespace AstraBricks.Simulation
@@ -9,7 +10,7 @@ namespace AstraBricks.Simulation
 
         void Reset(SimWorld world, Rng rng);
 
-        /// <summary>Called once per simulated frame, before the ball step.</summary>
-        void Update(SimWorld world, BallSim ball, float dt);
+        /// <summary>Called once per simulated frame, before the balls step. Multiball gives several balls.</summary>
+        void Update(SimWorld world, IList<BallSim> balls, float dt);
     }
 }

@@ -1,0 +1,19 @@
+; Pool 2, level 10: boxes.
+; par 278: three stars for finishing inside this many seconds.
+; difficulty 5
+; no explosive blocks outside block 4: the two former 'X' cells are concrete 'H'
+1111..1111
+1HH1..1HH1
+1111..1111
+..........
+1111..1111
+1HH1..1HH1
+1111..1111
+1111111111
+5555555555
+4444444444
+3333333333
+2222222222
+1111111111
+5555555555
+4444444444

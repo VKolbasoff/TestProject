@@ -65,6 +65,14 @@ namespace AstraBricks
         [Tooltip("Stands still when hit: no wobble, no tilt, only the damage stage changes. " +
                  "Use it for concrete that has to read as a solid slab.")]
         public bool steadyOnHit;
+
+        [Tooltip("Explosive brick: when broken it blows up every breakable brick in the eight cells around it. " +
+                 "Stable bricks survive, concrete drops to its third picture, and other explosive bricks go off in a chain.")]
+        public bool explosive;
+
+        [Tooltip("Sprite drawn over the brick picture that fades in and out like a burning fuse. " +
+                 "Empty = no overlay. Used by explosive bricks.")]
+        public Sprite glowSprite;
     }
 
     /// <summary>

@@ -1,0 +1,14 @@
+; Level 7: mirage. Steel walls on both sides, an X of hidden bricks crosses the glass inside.
+; Symbols: b = blue steel, I = invisible (block_invisible_01), 5/4/1 glass colours, '.' empty.
+; par 150: three stars for finishing inside this many seconds.
+; difficulty 5
+b55555555b
+bI444444Ib
+b4I4444I4b
+b44I44I44b
+b444II444b
+b444II444b
+b44I44I44b
+b4I4444I4b
+bI444444Ib
+b11111111b

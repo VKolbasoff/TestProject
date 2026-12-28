@@ -1,0 +1,15 @@
+; Pool 1, level 18: frame_corners.
+; par 420: three stars for finishing inside this many seconds.
+; difficulty 7
+yyyyyyyyyy
+yHH51HHHHy
+yHH12HHHHy
+yHH23HHHHy
+y12345123y
+y23451234y
+y34512345y
+y45123451y
+y51234512y
+y12345123y
+yyyyyyyyyy
+5555555555

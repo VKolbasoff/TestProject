@@ -11,12 +11,13 @@ namespace AstraBricks
     {
         BrickType definition;
         BrickField field;
-        Collider2D box;
         Transform visual;
         Vector3 visualBase;
         int hitsLeft;
         int totalHits;
         SpriteRenderer visualRenderer;
+        SpriteRenderer glowRenderer;
+        float glowTime;
 
         /// <summary>How long a hidden brick takes to fade in after the first hit, seconds.</summary>
         const float RevealDuration = 1f;
@@ -64,6 +65,31 @@ namespace AstraBricks
 
         public int HitsLeft => hitsLeft;
 
+        /// <summary>Points this brick is worth when broken.</summary>
+        public int Points => definition != null ? definition.points : 0;
+
+        /// <summary>True when the brick goes off when broken (explosive type).</summary>
+        public bool Explosive => definition != null && definition.explosive;
+
+        /// <summary>True when the brick takes hits with a damage stage only, no wobble (concrete, steady on hit).</summary>
+        public bool Concrete => definition != null && definition.steadyOnHit;
+
+        /// <summary>
+        /// True when the falling block mechanic may pick this brick: only regular bricks fall,
+        /// stable and concrete (steady on hit) ones stay put.
+        /// </summary>
+        public bool CanFall => !breaking && definition != null && !definition.stable && !definition.steadyOnHit;
+
+        /// <summary>Sprite the brick draws right now, null while it is hidden.</summary>
+        public Sprite CurrentSprite =>
+            visualRenderer != null && visualRenderer.enabled ? visualRenderer.sprite : null;
+
+        /// <summary>Current colour of the brick sprite.</summary>
+        public UnityEngine.Color CurrentColor => visualRenderer != null ? visualRenderer.color : UnityEngine.Color.white;
+
+        /// <summary>Scale that fits the brick sprite to its cell.</summary>
+        public Vector3 VisualScale => visual != null ? visual.localScale : Vector3.one;
+
         BrickSettings Settings => field != null ? field.Bricks : null;
 
         public void Init(BrickField owner, BrickType brickType)
@@ -72,7 +98,6 @@ namespace AstraBricks
             definition = brickType;
             hitsLeft = definition != null ? Mathf.Max(1, definition.hits) : 1;
             totalHits = hitsLeft;
-            box = GetComponent<Collider2D>();
 
             // The sprite child is what wobbles and tilts; the brick body stays straight.
             visual = transform.Find("Sprite");
@@ -80,6 +105,7 @@ namespace AstraBricks
             visualRenderer = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
 
             ApplyStage();
+            SetupGlow();
         }
 
         /// <summary>
@@ -179,6 +205,60 @@ namespace AstraBricks
             }
 
             ApplyConvertedLook();
+            SetupGlow();
+        }
+
+        /// <summary>
+        /// Sets up the glow overlay of an explosive brick: a sprite on top of the brick picture whose alpha
+        /// fades in and out over the pulse period, like a burning fuse. Types without a glow sprite hide it.
+        /// </summary>
+        void SetupGlow()
+        {
+            Sprite glowSprite = definition != null ? definition.glowSprite : null;
+
+            if (glowSprite == null)
+            {
+                if (glowRenderer != null) glowRenderer.enabled = false;
+                return;
+            }
+
+            if (glowRenderer == null)
+            {
+                var glow = new GameObject("Glow");
+                glow.transform.SetParent(visual != null ? visual : transform, false);
+                glow.transform.localPosition = Vector3.zero;
+                glow.transform.localRotation = Quaternion.identity;
+                glow.transform.localScale = Vector3.one;
+
+                glowRenderer = glow.AddComponent<SpriteRenderer>();
+                glowRenderer.sortingOrder = (visualRenderer != null ? visualRenderer.sortingOrder : 0) + 1;
+            }
+
+            glowRenderer.sprite = glowSprite;
+            glowRenderer.enabled = true;
+            glowTime = 0f;
+            SetGlowAlpha(0f);
+        }
+
+        void SetGlowAlpha(float alpha)
+        {
+            if (glowRenderer == null) return;
+
+            var color = glowRenderer.color;
+            color.a = alpha;
+            glowRenderer.color = color;
+        }
+
+        void UpdateGlow()
+        {
+            if (glowRenderer == null || !glowRenderer.enabled) return;
+
+            float period = field != null ? field.BrickExplosion.pulseSeconds : 1f;
+            if (period < 0.05f) period = 0.05f;
+
+            glowTime += Time.deltaTime;
+            float phase = Mathf.Repeat(glowTime / period, 1f);
+            SetGlowAlpha(0.5f - 0.5f * Mathf.Cos(phase * Mathf.PI * 2f));
         }
 
         /// <summary>
@@ -305,8 +385,8 @@ namespace AstraBricks
         {
             var settings = Settings;
 
-            // The brick is already dead: stop the ball from bouncing off it again.
-            if (box != null) box.enabled = false;
+            // The glow dies with the picture: the blast effect takes over from here.
+            if (glowRenderer != null) glowRenderer.enabled = false;
 
             // And make it stop looking solid in the same frame the cell dies.
             fadeElapsed = 0f;
@@ -334,10 +414,16 @@ namespace AstraBricks
 
         void Update()
         {
+            // A standing brick has nothing to animate most of the time: leave at once instead of
+            // stepping every animation for every brick on the field every frame.
+            bool glowing = glowRenderer != null && glowRenderer.enabled;
+            if (!breaking && !tilting && !revealing && !glowing && shakeElapsed >= shakeDuration) return;
+
             UpdateShake();
             UpdateTilt();
             UpdateReveal();
             UpdateBreakFade();
+            UpdateGlow();
         }
 
         /// <summary>Broken brick: the sprite goes away quickly while the last wobble plays.</summary>

@@ -67,6 +67,9 @@ namespace AstraBricks
 
         void Update()
         {
+            // A bar whose sprite was empty at Awake is picked up as soon as the config gets its sprite.
+            if (buffBar == null || debuffBar == null) EnsureBars();
+
             var cfg = Cfg.paddle;
 
             if (!Application.isPlaying)

@@ -1,0 +1,23 @@
+; Level 3: hidden gems. A plain glass wall with a diamond of hidden bricks in the middle.
+; From the field the wall just shows a hole; the ball bounces off the hidden bricks until
+; the first hit reveals them.
+; Symbols: 1-5 glass colours, I = invisible (block_invisible_01), '.' empty.
+; par 95: three stars for finishing inside this many seconds.
+; difficulty 2
+5555555555
+4444444444
+3333II3333
+222IIII222
+11IIIIII11
+555IIII555
+4444II4444
+5555555555
+4444444444
+3333333333
+2222222222
+1111111111
+5555555555
+4444444444
+3333333333
+2222222222
+2222222222

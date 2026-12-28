@@ -236,11 +236,11 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: Android
-    maxTextureSize: 1024
+    maxTextureSize: 2048
     resizeAlgorithm: 0
-    textureFormat: 50
+    textureFormat: 48
     textureCompression: 1
-    compressionQuality: 50
+    compressionQuality: 100
     crunchedCompression: 0
     allowsAlphaSplitting: 0
     overridden: 1
@@ -1455,10 +1455,10 @@ TextureImporter:
       name: gear
       rect:
         serializedVersion: 2
-        x: 469
-        y: 465
-        width: 150
-        height: 150
+        x: 924
+        y: 914
+        width: 97
+        height: 95
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1469,6 +1469,72 @@ TextureImporter:
       bones: []
       spriteID: 8bfdebbf3f383694c94b80b31d80ba85
       internalID: 1165545798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pause
+      rect:
+        serializedVersion: 2
+        x: 934
+        y: 775
+        width: 74
+        height: 97
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ba556bf5ef3a5c87e9b37f7f300d36ce
+      internalID: 1366558597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: explosion_0
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 223
+        width: 140
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0156474a2009d8469c642aa23f50bb8
+      internalID: 982597306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: explosion_02
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 223
+        width: 140
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: faa9e9051ba8a654f8cf04f77c4a6cce
+      internalID: -1968257626
       vertices: []
       indices: 
       edges: []
@@ -1488,7 +1554,6 @@ TextureImporter:
       entries: []
     nameFileIdTable:
       -life: 1089542925
-      GameAtlas_1: 1042929989
       GameAtlas_2: -1159288932
       GameAtlas_3: -1490905583
       GameAtlas_4: 724645209
@@ -1513,7 +1578,9 @@ TextureImporter:
       debuff_small_ball: -1392012186
       debuff_time: 413910094
       decrease_ball: 492126412
+      explosion_0: 982597306
       explosion_01: 1940469871
+      explosion_02: 1042929989
       extra_life: 1899675949
       fireball: -168287690
       gear: 1165545798
@@ -1523,6 +1590,7 @@ TextureImporter:
       gun_04: 267812614
       life: -414887107
       paddle_01_tech: -1897184654176399982
+      pause: 1366558597
       pickup_clay: 918656358
       pickup_comet_ball: 1894648035
       pickup_extra_life: 1899675949

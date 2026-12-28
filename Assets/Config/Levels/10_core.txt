@@ -1,0 +1,15 @@
+; Level 10: core. Glass shell, a concrete ring inside it, and a hidden core braced by steel ribs.
+; The shell has to be broken open to reach the core.
+; Symbols: 4 blue glass, H = hard concrete, y = gold steel, J = invisible (block_invisible_02), '.' empty.
+; par 180: three stars for finishing inside this many seconds.
+; difficulty 5
+...4444...
+..444444..
+.4HHHHHH4.
+44HyJJyH44
+44HJyyJH44
+44HJyyJH44
+44HyJJyH44
+.4HHHHHH4.
+..444444..
+...4444...

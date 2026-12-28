@@ -125,7 +125,10 @@ namespace AstraBricks.SimConsole
             var rng = new Rng(1);
             var world = SimWorld.Create(field, mask);
             var ball = new BallSim(rng);
-            IAgent agent = agentProfile.Rigid ? (IAgent)new IdealAgent(true) : new ReactiveAgent(agentProfile);
+            IAgent agent = agentProfile.BrickAim || !agentProfile.Rigid
+                ? (IAgent)new ReactiveAgent(agentProfile)
+                : new IdealAgent(agentProfile.Rigid, agentProfile.AimJitter, agentProfile.JitterPeriod);
+            var balls = new List<BallSim> { ball };
 
             world.Reset();
             agent.Reset(world, rng);
@@ -135,7 +138,7 @@ namespace AstraBricks.SimConsole
 
             for (int frame = 0; frame < frames; frame++)
             {
-                agent.Update(world, ball, 1f / 60f);
+                agent.Update(world, balls, 1f / 60f);
                 ball.Step(world, 1f / 60f);
 
                 if (frame % 10 == 0 || ball.Lost || ball.BrickHitCount > 0)

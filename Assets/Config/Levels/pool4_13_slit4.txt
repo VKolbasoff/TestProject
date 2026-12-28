@@ -1,0 +1,16 @@
+; Pool 4, level 13: slit4.
+; par 310: three stars for finishing inside this many seconds.
+; difficulty 4
+SSSSSSSSSS
+S55555555S
+S54444445S
+S54333345S
+S543HH345S
+S54333345S
+S54444445S
+S55555555S
+S.S.S..S.S
+1111111111
+5555555555
+4444444444
+1.1.1.1.1.

@@ -10,6 +10,7 @@ namespace AstraBricks
     public class SoundPlayer : MonoBehaviour
     {
         static SoundPlayer current;
+        static bool soundEnabled = true;
 
         [Tooltip("Game parameters asset. When empty, default values are used and the game is silent.")]
         public GameConfig config;
@@ -27,6 +28,20 @@ namespace AstraBricks
             }
         }
 
+        /// <summary>
+        /// Sound effects switch from the settings screen. Off mutes both sources instead of skipping the
+        /// calls, so callers still get the clip length they wait for (level lost, for one).
+        /// </summary>
+        public static bool SoundEnabled
+        {
+            get => soundEnabled;
+            set
+            {
+                soundEnabled = value;
+                if (current != null) current.ApplyMute();
+            }
+        }
+
         GameConfig Cfg => GameConfig.Resolve(config);
 
         void Awake()
@@ -41,7 +56,26 @@ namespace AstraBricks
             loop.loop = true;
             loop.spatialBlend = 0f;
 
+            // The saved sound switch is applied here, not only from SettingsHud.Start: a scene without
+            // the settings screen still honours the player's choice.
+            soundEnabled = ProgressStore.SoundOn;
+
             current = this;
+            ApplyMute();
+        }
+
+        /// <summary>Play mode runs with domain reload disabled: statics are reset so every run starts with sound on.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetOnPlay()
+        {
+            current = null;
+            soundEnabled = true;
+        }
+
+        void ApplyMute()
+        {
+            if (source != null) source.mute = !soundEnabled;
+            if (loop != null) loop.mute = !soundEnabled;
         }
 
         void OnEnable()
@@ -64,6 +98,24 @@ namespace AstraBricks
         public void PlayBrickGlassHit()
         {
             Play(Cfg.sounds.brickGlassHit);
+        }
+
+        /// <summary>A button was clicked on screen. The gear that opens the pause/settings screen is silent on purpose.</summary>
+        public void PlayButtonClick()
+        {
+            Play(Cfg.sounds.buttonClick);
+        }
+
+        /// <summary>The level clock ran out to zero.</summary>
+        public void PlayTimeOff()
+        {
+            Play(Cfg.sounds.timeOff);
+        }
+
+        /// <summary>A buff is caught by the paddle.</summary>
+        public void PlayBuffPickup()
+        {
+            Play(Cfg.sounds.buffPickup);
         }
 
         /// <summary>A debuff is caught by the paddle.</summary>
@@ -94,6 +146,12 @@ namespace AstraBricks
         public void PlayGunShot()
         {
             Play(Cfg.sounds.gunShot);
+        }
+
+        /// <summary>A life is lost: the ball fell, and a new one goes on the paddle. The last life plays <see cref="PlayLose"/> instead.</summary>
+        public void PlayLifeLost()
+        {
+            Play(Cfg.sounds.lifeLost);
         }
 
         /// <summary>Level lost. Returns the clip length, so the caller can let it play out before a reload.</summary>

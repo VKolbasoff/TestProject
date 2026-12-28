@@ -1,0 +1,19 @@
+; Pool 4, level 3: tulip.
+; par 206: three stars for finishing inside this many seconds.
+; difficulty 4
+; explosive 'X': two blocks right under the concrete core of the flower
+....HH....
+...5555...
+..555555..
+.55555555.
+5555HH5555
+555X55X555
+5555555555
+.55555555.
+..555555..
+...5555...
+....55....
+....yy....
+....yy....
+5555555555
+5555555555

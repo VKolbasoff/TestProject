@@ -21,10 +21,10 @@ namespace AstraBricks
     [Serializable]
     public class LevelStartSettings
     {
-        [Tooltip("Start from the level number below instead of the saved progress. For testing: any level can be launched straight away.")]
+        [Tooltip("For testing: skip the title and level select screens and start straight in the game on the slot below.")]
         public bool useLevelNumber;
 
-        [Tooltip("Level number of the campaign, counting from 1. 1 = the first level of the list, 3 = the third.")]
+        [Tooltip("Campaign slot number counting from 1 (1..40): 1 = first level of block 1, 11 = first level of block 2.")]
         [Min(1)]
         public int levelNumber = 1;
     }
@@ -61,11 +61,15 @@ namespace AstraBricks
 
         [Tooltip("Level mask: when set, the grid is built from this text instead of the row bands. " +
                  "One line per row, '.' empty, '1'-'5' glass colours, '#' steel, 'b' blue steel, " +
-                 "'H' hard, 'S' stable (comet only), 'I' invisible, 'J' the second invisible. Rows and columns come from the text.")]
+                 "'H' hard, 'S' stable (comet only), 'I' invisible, 'J' the second invisible, 'X' explosive. Rows and columns come from the text.")]
         public TextAsset layout;
 
         [Tooltip("Campaign levels in play order. When not empty, the level is taken from here instead of the single layout above.")]
         public TextAsset[] levels = new TextAsset[0];
+
+        [Tooltip("Spare levels outside the campaign (pool 5 of the level editor): levels displaced from the campaign slots " +
+                 "and other candidates waiting for a slot. Never played; the level editor moves them in and out of the slots above.")]
+        public TextAsset[] spareLevels = new TextAsset[0];
 
         [Tooltip("Seconds before the last remaining brick crumbles by itself, so the level always ends.")]
         public float lastBrickTimeout = 20f;
@@ -110,6 +114,10 @@ namespace AstraBricks
     {
         [Tooltip("Paddle width in units.")]
         public float width = 25f;
+
+        [Min(0)]
+        [Tooltip("Maximum paddle width in units after buffs and debuffs (the wider paddle gives 30 * 1.6 = 48). 0 = no limit.")]
+        public float maxWidth = 50f;
 
         [Tooltip("Paddle height in units.")]
         public float height = 5f;
@@ -192,29 +200,31 @@ namespace AstraBricks
 
         [Tooltip("Launch angle spread, degrees.")]
         public float startAngleSpread = 5f;
-
-        [Tooltip("Pause between side ray hits, frames.")]
-        public int sideRayCooldownFrames = 5;
     }
 
     /// <summary>How the background layers drift. Values are read every frame, so they can be tuned live in Play.</summary>
     [Serializable]
     public class BackgroundSettings
     {
-        [Tooltip("Far layer drift, world units per second (nebula).")]
+        [Tooltip("Far layer drift, world units per second (nebula). Used by layers that carry this config; block prefabs keep their own speed on the layer.")]
         public Vector2 farSpeed = new Vector2(0.35f, 0.1f);
 
-        [Tooltip("Near layer drift, world units per second (planets).")]
+        [Tooltip("Near layer drift, world units per second (planets). Used by layers that carry this config; block prefabs keep their own speed on the layer.")]
         public Vector2 nearSpeed = new Vector2(1.1f, 0.3f);
 
-        [Tooltip("Report zoom of the planet layer: picture size multiplier. 1.35 = the planets grow by a third.")]
+        [Tooltip("Report zoom of the planet layer: picture size multiplier. 1.35 = the planets grow by a third. Used by layers that carry this config; block prefabs keep their own zoom (BackgroundLayer.reportZoom).")]
         public float reportNearZoom = 1.35f;
 
-        [Tooltip("Report zoom of the nebula layer: picture size multiplier. 0.85 = the background picture shrinks.")]
+        [Tooltip("Report zoom of the nebula layer: picture size multiplier. 0.85 = the background picture shrinks. Used by layers that carry this config; block prefabs keep their own zoom (BackgroundLayer.reportZoom).")]
         public float reportFarZoom = 0.85f;
 
         [Tooltip("Time to put the background back after the report, seconds. The zoom itself takes as long as the report runs.")]
         public float reportZoomTime = 0.5f;
+
+        [Tooltip("Background prefab for each campaign block, block 1 first. Every prefab is self-contained: " +
+                 "its layers, drift speeds, report zooms and effects are tuned right in the prefab. The Background " +
+                 "object of the level scene spawns the one of the running block.")]
+        public GameObject[] blockPrefabs = new GameObject[Campaign.Blocks];
     }
 
     /// <summary>How the score digits chase a new value.</summary>
@@ -278,15 +288,165 @@ namespace AstraBricks
 
         [Tooltip("Camera jolt frequency, oscillations per second.")]
         public float debuffShakeFrequency = 35f;
+
+        [Min(0f)]
+        [Tooltip("Camera jolt when a fireball blows up bricks, units.")]
+        public float fireballShakeAmount = 3f;
+
+        [Min(0f)]
+        [Tooltip("Camera jolt duration when a fireball blows up bricks, seconds.")]
+        public float fireballShakeDuration = 0.35f;
+
+        [Min(1f)]
+        [Tooltip("Camera jolt frequency when a fireball blows up bricks, oscillations per second.")]
+        public float fireballShakeFrequency = 30f;
+
+        [Min(0f)]
+        [Tooltip("Camera jolt when the comet ball breaks a brick it flies through, units. Re-triggered on every brick, so it rumbles while the ball ploughs through the field.")]
+        public float cometShakeAmount = 1.2f;
+
+        [Min(0f)]
+        [Tooltip("Camera jolt duration for one comet brick, seconds.")]
+        public float cometShakeDuration = 0.2f;
+
+        [Min(1f)]
+        [Tooltip("Camera jolt frequency for the comet ball, oscillations per second.")]
+        public float cometShakeFrequency = 40f;
     }
 
-    /// <summary>How pickups are rolled.</summary>
-    public enum PickupDropMode
+    /// <summary>Full-screen camera effects: ball lost pulse (blur + dim) and defeat feedback (flash + vignette + shake).</summary>
+    [Serializable]
+    public class ScreenEffectSettings
     {
-        /// <summary>Rolled per broken brick by dropChance.</summary>
-        Chance = 0,
-        /// <summary>Guaranteed pickup every few broken bricks, with a random gap.</summary>
-        EveryNBlocks = 1
+        [Tooltip("Play the blur and dim pulse when a ball falls below the field.")]
+        public bool lifeLostEnabled = true;
+
+        [Range(0f, 1f)]
+        [Tooltip("Peak blur mix when a ball is lost. 0 = sharp frame, 1 = fully blurred.")]
+        public float lifeLostBlurAmount = 0.85f;
+
+        [Min(0f)]
+        [Tooltip("Blur step in half-resolution pixels: bigger = softer and wider blur.")]
+        public float lifeLostBlurRadius = 1.2f;
+
+        [Range(1, 4)]
+        [Tooltip("Blur iterations. Every iteration is a horizontal plus a vertical blur pass; more = softer and costlier.")]
+        public int lifeLostBlurIterations = 2;
+
+        [Min(0f)]
+        [Tooltip("Seconds the blur takes to reach its peak after the ball is lost.")]
+        public float lifeLostBlurFadeIn = 0.06f;
+
+        [Min(0f)]
+        [Tooltip("Seconds the blur stays at its peak.")]
+        public float lifeLostBlurHold = 0.2f;
+
+        [Min(0f)]
+        [Tooltip("Seconds the blur takes to fade back to a sharp frame.")]
+        public float lifeLostBlurFadeOut = 0.5f;
+
+        [Range(0f, 1f)]
+        [Tooltip("Peak flat dim alpha when a ball is lost. 0 = no dim, 1 = fully dark screen.")]
+        public float lifeLostDimAlpha = 0.45f;
+
+        [Tooltip("Flat dim colour when a ball is lost.")]
+        public Color lifeLostDimColor = Color.black;
+
+        [Min(0f)]
+        [Tooltip("Seconds the dim takes to reach its peak after the ball is lost.")]
+        public float lifeLostDimFadeIn = 0.06f;
+
+        [Min(0f)]
+        [Tooltip("Seconds the dim stays at its peak.")]
+        public float lifeLostDimHold = 0.08f;
+
+        [Min(0f)]
+        [Tooltip("Seconds the dim takes to fade back to the clear frame.")]
+        public float lifeLostDimFadeOut = 0.5f;
+
+        [Tooltip("Play the flash, vignette and camera shake when the last life is lost.")]
+        public bool defeatEnabled = true;
+
+        [Range(0f, 1f)]
+        [Tooltip("Peak hit flash alpha when the last life is lost. 0 = no flash, 1 = whole screen in the flash colour.")]
+        public float defeatFlashAlpha = 0.55f;
+
+        [Tooltip("Hit flash colour when the last life is lost.")]
+        public Color defeatFlashColor = new Color(1f, 0.16f, 0.12f, 1f);
+
+        [Min(0f)]
+        [Tooltip("Seconds the hit flash takes to reach its peak.")]
+        public float defeatFlashFadeIn = 0.03f;
+
+        [Min(0f)]
+        [Tooltip("Seconds the hit flash stays at its peak.")]
+        public float defeatFlashHold = 0f;
+
+        [Min(0f)]
+        [Tooltip("Seconds the hit flash takes to fade away.")]
+        public float defeatFlashFadeOut = 0.35f;
+
+        [Range(0f, 1f)]
+        [Tooltip("Peak vignette strength when the last life is lost. 0 = no vignette, 1 = corners in the vignette colour.")]
+        public float defeatVignetteStrength = 0.85f;
+
+        [Tooltip("Vignette colour on the screen corners when the last life is lost.")]
+        public Color defeatVignetteColor = new Color(0.3f, 0f, 0f, 1f);
+
+        [Range(0f, 1f)]
+        [Tooltip("Normalised radius from the screen centre where the vignette starts (0 = centre, 1 = corner).")]
+        public float defeatVignetteInner = 0.35f;
+
+        [Range(0f, 1f)]
+        [Tooltip("Normalised radius where the vignette reaches full strength (0 = centre, 1 = corner).")]
+        public float defeatVignetteOuter = 0.95f;
+
+        [Min(0f)]
+        [Tooltip("Seconds the vignette takes to reach its peak.")]
+        public float defeatVignetteFadeIn = 0.05f;
+
+        [Min(0f)]
+        [Tooltip("Seconds the vignette stays at its peak.")]
+        public float defeatVignetteHold = 0.35f;
+
+        [Min(0f)]
+        [Tooltip("Seconds the vignette takes to fade away.")]
+        public float defeatVignetteFadeOut = 0.8f;
+
+        [Min(0f)]
+        [Tooltip("Camera jolt when the last life is lost, units.")]
+        public float defeatShakeAmount = 3f;
+
+        [Min(0f)]
+        [Tooltip("Camera jolt duration when the last life is lost, seconds.")]
+        public float defeatShakeDuration = 0.5f;
+
+        [Min(1f)]
+        [Tooltip("Camera jolt frequency when the last life is lost, oscillations per second.")]
+        public float defeatShakeFrequency = 28f;
+    }
+
+    /// <summary>
+    /// Portrait window: on screens wider than the portrait shape (tablets, desktop browsers) the game stays
+    /// in a centred portrait column and the sides are filled with a bar that fades into the picture.
+    /// Tall screens (phones in portrait) are filled edge to edge, so nothing changes there.
+    /// </summary>
+    [Serializable]
+    public class PortraitWindowSettings
+    {
+        [Tooltip("Keep the game in a centred portrait column on wide screens. Off = the game fills the whole screen.")]
+        public bool enabled = true;
+
+        [Range(0f, 0.45f)]
+        [Tooltip("Width of the fade inside the column next to a bar, as a share of the column width. 0 = hard edge.")]
+        public float feather = 0.04f;
+
+        [Range(0f, 0.45f)]
+        [Tooltip("Clear strip between the fade and the playfield edge, as a share of the column width: the column widens so the fade never touches the field.")]
+        public float gap = 0.02f;
+
+        [Tooltip("Colour of the side bars and of their fade.")]
+        public Color barColor = Color.black;
     }
 
     /// <summary>How buffs and debuffs drop and fall.</summary>
@@ -296,20 +456,25 @@ namespace AstraBricks
         [Tooltip("Pickup catalogue: every buff and debuff with its numbers and look.")]
         public PickupDatabase database;
 
-        [Tooltip("Chance mode rolls every broken brick. EveryNBlocks mode drops one pickup per random gap of bricks.")]
-        public PickupDropMode dropMode = PickupDropMode.EveryNBlocks;
+        [Min(0.1f)]
+        [Tooltip("Smallest gap the buff clock waits before arming the next buff, seconds. The buff waits for the next broken brick.")]
+        public float secondsBetweenMin = 8f;
 
-        [Range(0f, 1f)]
-        [Tooltip("Chance that a broken brick drops a pickup in Chance mode. 0 = never, 1 = every brick.")]
-        public float dropChance = 0.15f;
+        [Min(0.1f)]
+        [Tooltip("Largest gap the buff clock waits before arming the next buff, seconds. The buff waits for the next broken brick.")]
+        public float secondsBetweenMax = 12f;
 
-        [Min(1)]
-        [Tooltip("Smallest number of broken bricks between two pickups in EveryNBlocks mode.")]
-        public int blocksBetweenMin = 5;
+        [Min(0.1f)]
+        [Tooltip("Smallest gap the debuff clock waits before arming the next debuff, seconds. It runs on its own clock, apart from the buff clock.")]
+        public float debuffSecondsBetweenMin = 3f;
 
-        [Min(1)]
-        [Tooltip("Largest number of broken bricks between two pickups in EveryNBlocks mode.")]
-        public int blocksBetweenMax = 10;
+        [Min(0.1f)]
+        [Tooltip("Largest gap the debuff clock waits before arming the next debuff, seconds. It runs on its own clock, apart from the buff clock.")]
+        public float debuffSecondsBetweenMax = 4f;
+
+        [Tooltip("Shift of the drop gaps for every pool further into the campaign: the buff gap grows by this many seconds per pool, " +
+                 "the debuff gap shrinks by the same step. Pool 1 uses the gaps above as they are.")]
+        public float secondsBetweenStepPerPool = 1f;
 
         [Tooltip("Smallest speed a token pops out with, units per second.")]
         public float launchSpeedMin = 22f;
@@ -347,6 +512,42 @@ namespace AstraBricks
         public TextStyle style = new TextStyle();
     }
 
+    /// <summary>Floating points for a caught pickup: text, rise and colors.</summary>
+    [Serializable]
+    public class PickupScoreSettings
+    {
+        [Tooltip("Show the floating points when a pickup is caught.")]
+        public bool enabled = true;
+
+        [Tooltip("Text format: {0} = points. Use only glyphs the popup font has (Toxigenesis holds digits only).")]
+        public string format = "{0}";
+
+        [Tooltip("Font size of the floating points.")]
+        public float fontSize = 60f;
+
+        [Min(0f)]
+        [Tooltip("How far the number rises while it fades, canvas units (reference 1080x1920).")]
+        public float riseDistance = 120f;
+
+        [Min(0.05f)]
+        [Tooltip("How long the number lives, seconds.")]
+        public float duration = 1f;
+
+        [Range(0f, 0.9f)]
+        [Tooltip("Fade-in time, seconds: the number goes from transparent to solid.")]
+        public float fadeIn = 0.15f;
+
+        [Range(0f, 0.9f)]
+        [Tooltip("Fade-out time, seconds: the number goes from solid to transparent at the end.")]
+        public float fadeOut = 0.35f;
+
+        [Tooltip("Color of the points for a buff.")]
+        public Color buffColor = new Color(0f, 0.82f, 1f, 1f);
+
+        [Tooltip("Color of the points for a debuff.")]
+        public Color debuffColor = new Color(1f, 0.35f, 0.3f, 1f);
+    }
+
     /// <summary>One sound: a set of clips, volume and a small random pitch so repeats do not sound identical.</summary>
     [Serializable]
     public class Sound
@@ -373,6 +574,15 @@ namespace AstraBricks
         [Tooltip("Ball hits a glass brick.")]
         public Sound brickGlassHit = new Sound();
 
+        [Tooltip("A button is clicked on screen. Empty clips = silent.")]
+        public Sound buttonClick = new Sound();
+
+        [Tooltip("The level clock ran out to zero. Played once, again when time runs out after an extra time pickup. Empty clips = silent.")]
+        public Sound timeOff = new Sound();
+
+        [Tooltip("A buff is caught by the paddle. Empty clips = silent.")]
+        public Sound buffPickup = new Sound();
+
         [Tooltip("A debuff is caught by the paddle. Empty clips = silent.")]
         public Sound debuffPickup = new Sound();
 
@@ -388,11 +598,42 @@ namespace AstraBricks
         [Tooltip("Paddle guns: one shot of a volley. Empty clips = silent.")]
         public Sound gunShot = new Sound();
 
+        [Tooltip("A life is lost: the ball fell, but the level goes on and a new ball waits on the paddle. The last life plays the level lost sound instead.")]
+        public Sound lifeLost = new Sound();
+
         [Tooltip("Level lost: the last life is gone. The level restarts after the clip finishes.")]
         public Sound lose = new Sound();
 
         [Tooltip("Level report counter: a loop that ticks while the points count up.")]
         public Sound scoreCounter = new Sound { volume = 0.3f };
+    }
+
+    /// <summary>
+    /// Background music loops. Two sets: calm plays in the menus and during regular play, aggressive takes
+    /// over while the paddle guns shoot, the fireball or the comet ball runs, or there is more than one ball.
+    /// </summary>
+    [Serializable]
+    public class MusicSettings
+    {
+        [Tooltip("Calm loops: menus and regular play. Played in list order, then from the start again.")]
+        public AudioClip[] calmClips = new AudioClip[0];
+
+        [Tooltip("Aggressive loops: guns, fireball, comet ball, multiball. Played in list order, then from the start again.")]
+        public AudioClip[] aggressiveClips = new AudioClip[0];
+
+        [Range(0f, 1f)]
+        [Tooltip("Playback volume of the calm set.")]
+        public float volume = 0.45f;
+
+        [Range(0f, 2f)]
+        [Tooltip("Volume multiplier of the aggressive set on top of the calm volume. The aggressive loops are mastered louder, so below 1 keeps them in line.")]
+        public float aggressiveGain = 0.8f;
+
+        [Tooltip("Seconds of cross-fade when the mood changes. 0 = instant.")]
+        public float crossFade = 1.2f;
+
+        [Tooltip("Seconds the aggressive set stays after the last trigger (guns, fireball, comet, extra balls) is gone. Keeps the music from twitching when the state flickers.")]
+        public float aggressiveHold = 2f;
     }
 
     /// <summary>Session recording used to calibrate the level simulator against real play.</summary>
@@ -472,8 +713,8 @@ namespace AstraBricks
         [Tooltip("How long to wait for falling pickups to leave the field before the briefing, seconds.")]
         public float buffWaitTimeout = 6f;
 
-        [Tooltip("Wipe the saved progress once on every launch, so a session always starts a fresh campaign. Temporary switch for the current build; off = the campaign continues where it stopped.")]
-        public bool resetProgressOnLaunch = true;
+        [Tooltip("Wipe the saved progress once on every launch, so a session always starts a fresh campaign. Debug switch; off = the campaign continues where it stopped.")]
+        public bool resetProgressOnLaunch = false;
 
         [Tooltip("Grace before the finish starts looking for falling pickups, seconds. The drop of the last brick is spawned after its break wobble, so without it the report opens too early.")]
         public float buffSpawnGrace = 0.25f;
@@ -487,6 +728,82 @@ namespace AstraBricks
         [Tooltip("Bricks destroyed next to the one the ball touched. 0 = only the touched brick, " +
                  "1 = one more of its neighbours, 8 = the whole ring around it.")]
         public int extraBlocks = 1;
+    }
+
+    /// <summary>Explosive brick: a burning glow that pulses over the brick and the blast it leaves behind.</summary>
+    [Serializable]
+    public class BrickExplosionSettings
+    {
+        [Min(0.05f)]
+        [Tooltip("Seconds of one full burning cycle: the glow sprite fades in and out over this time.")]
+        public float pulseSeconds = 1f;
+
+        [Tooltip("Explosion effect prefab spawned where an explosive brick goes off. Empty = no effect.")]
+        public ParticleSystem explosionPrefab;
+    }
+
+    /// <summary>Concrete brick (steady on hit): the dust puff played where the brick takes a hit.</summary>
+    [Serializable]
+    public class ConcreteHitSettings
+    {
+        [Tooltip("Dust effect prefab spawned where a concrete brick is hit by a ball, a bullet or a blast. Empty = no effect.")]
+        public ParticleSystem hitPrefab;
+    }
+
+    /// <summary>
+    /// Falling blocks: after a random run of fireball explosions one brick breaks loose from the field,
+    /// shakes in place, drops with gravity and kills the paddle on contact. The ball and bullets kill it in one hit.
+    /// </summary>
+    [Serializable]
+    public class FallingBlockSettings
+    {
+        [Tooltip("Spawn falling blocks after fireball explosions.")]
+        public bool enabled = true;
+
+        [Min(1)]
+        [Tooltip("Fewest fireball explosions between two falling blocks. The threshold is rolled again after every drop and on level start. Equal to explosionsMax = every N-th explosion.")]
+        public int explosionsMin = 2;
+
+        [Min(1)]
+        [Tooltip("Most fireball explosions between two falling blocks. Equal to explosionsMin = every N-th explosion drops a block.")]
+        public int explosionsMax = 4;
+
+        [Tooltip("Seconds the block shakes before it lets go.")]
+        public float shakeDuration = 0.45f;
+
+        [Min(0)]
+        [Tooltip("Peak wobble angle while shaking, degrees.")]
+        public float shakeAngle = 9f;
+
+        [Min(0)]
+        [Tooltip("Wobbles per second while shaking.")]
+        public float shakeFrequency = 9f;
+
+        [Min(0.1f)]
+        [Tooltip("How the rocking builds up: 1 = grows evenly, 2 = barely noticeable first and strongest at the end.")]
+        public float shakeGrowth = 2f;
+
+        [Tooltip("Tumble of the block while falling, degrees per second.")]
+        public float fallSpin = 45f;
+
+        [Min(0)]
+        [Tooltip("Largest total tumble of the block after it lets go, degrees. The spin stops once the block has turned this far. 0 = no limit.")]
+        public float fallSpinMaxAngle = 30f;
+
+        [Tooltip("Sideways drift of a falling block, units per second.")]
+        public float fallDrift = 1f;
+
+        [Tooltip("Downward acceleration of a falling block, units per second squared. A quarter of the old 220 with half fallSpeed = twice slower fall.")]
+        public float gravity = 55f;
+
+        [Tooltip("Downward speed a block starts its fall with, units per second.")]
+        public float fallSpeed = 7.5f;
+
+        [Tooltip("How far below the bottom edge of the field a fallen block is removed, units.")]
+        public float removeBelowField = 10f;
+
+        [Tooltip("Sorting order of the falling block sprite. Bricks are 0, the paddle is 10, the ball is 11.")]
+        public int sortingOrder = 20;
     }
 
     /// <summary>Paddle guns: the buff that turns both ends of the paddle into cannons.</summary>
@@ -542,6 +859,27 @@ namespace AstraBricks
         public float spawnHeight = 0f;
     }
 
+    /// <summary>Which part of the campaign is open for playing in this build.</summary>
+    [Serializable]
+    public class CampaignSettings
+    {
+        [Tooltip("Blocks of the campaign open for playing, counting from the first: 1 = only the first pool, " +
+                 "4 = the whole campaign. Levels of a locked block stay visible on the block select screen " +
+                 "but never start.")]
+        [Range(0, Campaign.Blocks)]
+        public int unlockedBlocks = 1;
+
+        [Tooltip("Beta: every level of an open block answers a tap right away, in any order. " +
+                 "Off keeps the regular flow: won levels plus the next level of the block.")]
+        public bool openAllLevelsInBlock = false;
+
+        /// <summary>True when the block index (0-based) is open for playing.</summary>
+        public bool IsBlockOpen(int block)
+        {
+            return block >= 0 && block < Mathf.Clamp(unlockedBlocks, 0, Campaign.Blocks);
+        }
+    }
+
     /// <summary>Lives in Assets/Config/GameConfig.asset and is edited in the inspector.
     /// Values are read every frame, so they can be changed live in Play mode.
     /// Sections are nested serializable classes, so the inspector shows them as foldouts.
@@ -549,6 +887,9 @@ namespace AstraBricks
     [CreateAssetMenu(menuName = "Astra Bricks/Game Config", fileName = "GameConfig")]
     public class GameConfig : ScriptableObject
     {
+        [Tooltip("Campaign blocks open for playing.")]
+        public CampaignSettings campaign = new CampaignSettings();
+
         [Tooltip("Playfield size and walls.")]
         public FieldSettings field = new FieldSettings();
 
@@ -573,14 +914,32 @@ namespace AstraBricks
         [Tooltip("Fireball buff: how big its blast is.")]
         public FireballSettings fireball = new FireballSettings();
 
+        [Tooltip("Explosive brick: burning glow pulse and blast effect.")]
+        public BrickExplosionSettings brickExplosion = new BrickExplosionSettings();
+
+        [Tooltip("Concrete brick hit effect.")]
+        public ConcreteHitSettings concreteHit = new ConcreteHitSettings();
+
+        [Tooltip("Falling blocks triggered by fireball explosions.")]
+        public FallingBlockSettings fallingBlocks = new FallingBlockSettings();
+
         [Tooltip("Paddle guns: sprites by upgrade level, bullet, rate of fire and mounts.")]
         public GunSettings guns = new GunSettings();
 
         [Tooltip("Camera feedback.")]
         public CameraSettings camera = new CameraSettings();
 
+        [Tooltip("Full-screen effects: ball lost blur and dim, defeat flash, vignette and shake.")]
+        public ScreenEffectSettings screenEffects = new ScreenEffectSettings();
+
+        [Tooltip("Portrait window: side bars and the fade into the picture on wide screens.")]
+        public PortraitWindowSettings portraitWindow = new PortraitWindowSettings();
+
         [Tooltip("Score rolling and text look.")]
         public ScoreSettings score = new ScoreSettings();
+
+        [Tooltip("Floating points where a pickup is caught.")]
+        public PickupScoreSettings pickupScore = new PickupScoreSettings();
 
         [Tooltip("Level countdown: where it sits, how it looks and when it warns.")]
         public ClockSettings clock = new ClockSettings();
@@ -591,6 +950,9 @@ namespace AstraBricks
 
         [Tooltip("Game sounds.")]
         public SoundSettings sounds = new SoundSettings();
+
+        [Tooltip("Background music: calm and aggressive loop sets.")]
+        public MusicSettings music = new MusicSettings();
 
         [Tooltip("Session recording for simulator calibration.")]
         public TelemetrySettings telemetry = new TelemetrySettings();

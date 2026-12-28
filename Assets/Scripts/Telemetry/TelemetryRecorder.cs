@@ -56,6 +56,8 @@ namespace AstraBricks
         void Start()
         {
             if (Settings == null || !Settings.enabled) return;
+            // In the browser every line is a synchronous write into IndexedDB: recording would stall the page.
+            if (Application.platform == RuntimePlatform.WebGLPlayer) return;
             if (ball == null) return;
             if (!Open()) return;
 

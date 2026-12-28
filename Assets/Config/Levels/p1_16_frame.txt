@@ -1,0 +1,21 @@
+; Pool 1, level 16: Frame. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 167: three stars for finishing inside this many seconds.
+; difficulty 1
+rrrrrrrrrr
+yr......ry
+rr......rr
+yr......ry
+rrJJJJJJrr
+yr111111ry
+rrIIIIIIrr
+yr......ry
+rr......rr
+yr......ry
+rr......rr
+rrrrrrrrrr
+..........
+..........
+..........
+..........
+..........

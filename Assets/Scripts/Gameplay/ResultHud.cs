@@ -1,13 +1,15 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace AstraBricks
 {
     /// <summary>
-    /// Level briefing: the time bonus, the life bonus, the level total, the all-time total, then the star
-    /// frames and the stars that drop into them.
+    /// Level briefing: the buttons under the stars first, then the time bonus, the life bonus, the level total,
+    /// the all-time total, then the star frames and the stars that drop into them. A button pressed while the
+    /// show is still playing ends it at once: every row and star jumps to its final look.
     /// Everything the report shows is authored in the report prefab: this component never places a part,
     /// never sets a size and never creates an object. It writes numbers into the authored texts and
     /// animates from the look the prefab gave each part — fade, count, shrink, drop.
@@ -61,14 +63,51 @@ namespace AstraBricks
         [Tooltip("All-time total row: every point of the campaign.")]
         public ReportActivity careerActivity;
 
+        [Header("Buttons under the stars")]
+        [Tooltip("Group of the buttons under the stars: Start, Home and Restart. Hidden while the report plays.")]
+        public RectTransform buttonsRoot;
+
+        [Tooltip("Start button in the middle: leaves the report and moves on, the next level after a win and the same level after a loss.")]
+        public PressButton startButton;
+
+        [Tooltip("Home button: leaves the report and goes back to the level select.")]
+        public PressButton homeButton;
+
+        [Tooltip("Restart button: leaves the report and restarts the current level.")]
+        public PressButton restartButton;
+
+        [Tooltip("Top score button: leaves the report and opens the statistics screen.")]
+        public PressButton topScoreButton;
+
+        /// <summary>Which button leaves the report.</summary>
+        enum ReportChoice
+        {
+            None,
+            Start,
+            Home,
+            Restart,
+            TopScore
+        }
+
         ReportStyle fallbackStyle;
         PictureHome[] frameHomes = new PictureHome[0];
         PictureHome[] starHomes = new PictureHome[0];
         Color backdropColor = Color.white;
+        Vector2 buttonsHome;
+        CanvasGroup buttonsGroup;
         AudioSource audio;
 
         Coroutine reveal;
         LevelResult shown = new LevelResult();
+
+        /// <summary>A button was pressed while the rows or stars were still playing: every running step jumps to its final look.</summary>
+        bool skipRequested;
+
+        ReportChoice choice = ReportChoice.None;
+        bool choiceMade;
+
+        /// <summary>Pace of the show: 1 = as authored, 4 after an impatient tap on the dark plate.</summary>
+        float showSpeed = 1f;
 
         /// <summary>
         /// The report runs on numbers handed in by a scene test: the saved progress is neither read nor written,
@@ -82,9 +121,6 @@ namespace AstraBricks
 
         /// <summary>Points of the finished level, kept for the all-time row.</summary>
         int levelFinal;
-
-        /// <summary>The finished level has already been added to the saved progress.</summary>
-        bool careerCommitted;
 
         /// <summary>Report has played out and waits for a tap on the screen.</summary>
         bool waitingForPress;
@@ -123,6 +159,11 @@ namespace AstraBricks
             if (ball == null) ball = FindAnyObjectByType<BallController>();
             if (config == null && ball != null) config = ball.config;
             if (score == null) score = FindAnyObjectByType<ScoreTracker>();
+            if (buttonsRoot == null)
+            {
+                var child = transform.Find("Buttons");
+                if (child != null) buttonsRoot = child as RectTransform;
+            }
 
             CaptureHomes();
         }
@@ -130,6 +171,10 @@ namespace AstraBricks
         void OnEnable()
         {
             if (ball != null) ball.LevelCompleted += Show;
+            if (startButton != null) startButton.Clicked += OnStartPressed;
+            if (homeButton != null) homeButton.Clicked += OnHomePressed;
+            if (restartButton != null) restartButton.Clicked += OnRestartPressed;
+            if (topScoreButton != null) topScoreButton.Clicked += OnTopScorePressed;
 
             HideEverything();
         }
@@ -137,7 +182,12 @@ namespace AstraBricks
         void OnDisable()
         {
             if (ball != null) ball.LevelCompleted -= Show;
+            if (startButton != null) startButton.Clicked -= OnStartPressed;
+            if (homeButton != null) homeButton.Clicked -= OnHomePressed;
+            if (restartButton != null) restartButton.Clicked -= OnRestartPressed;
+            if (topScoreButton != null) topScoreButton.Clicked -= OnTopScorePressed;
 
+            bool wasPlaying = reveal != null;
             if (reveal != null)
             {
                 StopCoroutine(reveal);
@@ -145,11 +195,91 @@ namespace AstraBricks
             }
 
             waitingForPress = false;
+            skipRequested = false;
+            choice = ReportChoice.None;
+            choiceMade = false;
 
             StopCounterSound();
             FreeBackground();
             HideEverything();
             SetHudHidden(false);
+
+            // A report that is switched off while it shows must not leave the level waiting for it:
+            // tell the ball controller the report is over, exactly like CloseReport does.
+            if (wasPlaying) ReportFinished();
+        }
+
+        void OnDestroy()
+        {
+            // The fallback style host is created at runtime and hidden: it goes away with the report.
+            if (fallbackStyle != null)
+            {
+                if (Application.isPlaying) Destroy(fallbackStyle.gameObject);
+                else DestroyImmediate(fallbackStyle.gameObject);
+            }
+        }
+
+        /// <summary>
+        /// Impatient tap: a tap on the dark plate while the show is still playing speeds everything up
+        /// (rows, stars, sounds) instead of skipping it. A tap on a button is left to the button.
+        /// </summary>
+        void Update()
+        {
+            if (!Application.isPlaying) return;
+            if (reveal == null || choiceMade) return;
+
+            float target = Mathf.Max(1f, S.leave.impatientSpeed);
+            if (showSpeed >= target - 0.001f) return;
+
+            if (!TapDown(out Vector2 screen)) return;
+            if (ButtonUnder(screen)) return;
+
+            showSpeed = target;
+        }
+
+        /// <summary>Screen point of a fresh press on touch or mouse, false when nothing was pressed this frame.</summary>
+        static bool TapDown(out Vector2 screen)
+        {
+            screen = Vector2.zero;
+
+            var touch = Touchscreen.current;
+            if (touch != null && touch.primaryTouch.press.wasPressedThisFrame)
+            {
+                screen = touch.primaryTouch.position.ReadValue();
+                return true;
+            }
+
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+            {
+                screen = mouse.position.ReadValue();
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>True when the screen point falls on one of the buttons under the stars.</summary>
+        bool ButtonUnder(Vector2 screen)
+        {
+            return ButtonContains(startButton, screen)
+                || ButtonContains(homeButton, screen)
+                || ButtonContains(restartButton, screen);
+        }
+
+        static bool ButtonContains(PressButton button, Vector2 screen)
+        {
+            if (button == null || !button.isActiveAndEnabled) return false;
+
+            var rect = button.area != null ? button.area : button.transform as RectTransform;
+            if (rect == null || !rect.gameObject.activeInHierarchy) return false;
+
+            var canvas = rect.GetComponentInParent<Canvas>();
+            var camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? canvas.worldCamera
+                : null;
+
+            return RectTransformUtility.RectangleContainsScreenPoint(rect, screen, camera);
         }
 
         /// <summary>Hides the level HUD under the report, or gives it back when the report closes.</summary>
@@ -184,10 +314,14 @@ namespace AstraBricks
         {
             preview = isPreview;
             shown = result;
-            careerCommitted = false;
             waitingForPress = false;
+            skipRequested = false;
+            choice = ReportChoice.None;
+            choiceMade = false;
+            showSpeed = 1f;
 
             if (reveal != null) StopCoroutine(reveal);
+            reveal = null;
 
             CaptureHomes();
             StopCounterSound();
@@ -210,11 +344,14 @@ namespace AstraBricks
         }
 
         /// <summary>
-        /// The show in the order it is read, top to bottom: the time bonus, the life bonus, the level total,
-        /// the all-time total, then the frames and the stars. The report then waits for a tap.
+        /// The show: the buttons under the stars come first, then the time bonus, the life bonus, the level total,
+        /// the all-time total, and the frames and the stars. The report then waits for a button.
+        /// A button pressed while the show is playing ends it at once: every step jumps to its final look.
         /// </summary>
         IEnumerator Reveal(int earned)
         {
+            if (S.leave.waitForTap) yield return ShowButtons();
+
             yield return CountTimeBonus();
             yield return CountLifeBonus();
             yield return CountLevelScore();
@@ -228,19 +365,199 @@ namespace AstraBricks
             for (int k = 0; k < count; k++)
             {
                 int slot = SlotOfOrder(k);
+
+                if (skipRequested)
+                {
+                    ShowStarInstantly(slot);
+                    continue;
+                }
+
                 PlayStarSound(k);
 
                 yield return DropIn(slot);
 
                 float gap = Mathf.Max(0f, S.stars.gap - S.stars.flyTime - S.stars.popTime);
-                if (k < count - 1 && gap > 0f) yield return new WaitForSecondsRealtime(gap);
+                if (k < count - 1 && gap > 0f) yield return Pause(gap);
             }
 
-            yield return new WaitForSecondsRealtime(0.15f);
+            yield return Pause(0.15f);
 
-            if (S.leave.waitForTap) yield return WaitForTap();
+            skipRequested = false;
+
+            if (S.leave.waitForTap) yield return WaitForPress();
 
             CloseReport();
+            PerformChoice();
+        }
+
+        /// <summary>Waits out a pause of the show, cut short when a button ends the report.</summary>
+        IEnumerator Pause(float seconds)
+        {
+            float t = 0f;
+            while (t < seconds && !skipRequested)
+            {
+                t += Time.unscaledDeltaTime * showSpeed;
+                yield return null;
+            }
+        }
+
+        // ------------------------------------------------------------------ buttons
+
+        CanvasGroup ButtonsGroup
+        {
+            get
+            {
+                if (buttonsGroup == null && buttonsRoot != null)
+                {
+                    buttonsGroup = buttonsRoot.GetComponent<CanvasGroup>();
+                    if (buttonsGroup == null) buttonsGroup = buttonsRoot.gameObject.AddComponent<CanvasGroup>();
+                }
+
+                return buttonsGroup;
+            }
+        }
+
+        void OnStartPressed()
+        {
+            Choose(ReportChoice.Start);
+        }
+
+        void OnHomePressed()
+        {
+            Choose(ReportChoice.Home);
+        }
+
+        void OnRestartPressed()
+        {
+            Choose(ReportChoice.Restart);
+        }
+
+        void OnTopScorePressed()
+        {
+            Choose(ReportChoice.TopScore);
+        }
+
+        void Choose(ReportChoice pressed)
+        {
+            // A press during the show ends it at once: the running rows and stars jump to their final look.
+            // Only the first press counts: the buttons still read the pointer while the report fades out.
+            if (reveal == null || choiceMade) return;
+
+            choice = pressed;
+            choiceMade = true;
+            skipRequested = true;
+        }
+
+        /// <summary>Buttons under the stars fade in and rise a touch before the rows start.</summary>
+        IEnumerator ShowButtons()
+        {
+            if (buttonsRoot == null) yield break;
+
+            buttonsRoot.anchoredPosition = buttonsHome + Vector2.down * Mathf.Max(0f, S.buttons.riseDistance);
+            buttonsRoot.gameObject.SetActive(true);
+            ApplyButtons(0f, 0f);
+
+            float fade = Mathf.Max(0f, S.buttons.fadeTime);
+            float rise = Mathf.Max(0f, S.buttons.riseTime);
+            float duration = Mathf.Max(fade, rise);
+
+            if (duration <= 0f)
+            {
+                ApplyButtons(1f, 1f);
+                yield break;
+            }
+
+            float t = 0f;
+            while (t < duration && !skipRequested)
+            {
+                t += Time.unscaledDeltaTime * showSpeed;
+                ApplyButtons(fade > 0f ? Mathf.Clamp01(t / fade) : 1f, rise > 0f ? Mathf.Clamp01(t / rise) : 1f);
+                yield return null;
+            }
+
+            ApplyButtons(1f, 1f);
+        }
+
+        /// <summary>Buttons in place: <paramref name="fade"/> is the transparency, <paramref name="rise"/> how far they have risen.</summary>
+        void ApplyButtons(float fade, float rise)
+        {
+            var group = ButtonsGroup;
+            if (group != null) group.alpha = Mathf.Clamp01(fade);
+
+            if (buttonsRoot == null) return;
+
+            float k = Mathf.Clamp01(rise);
+            float eased = 1f - (1f - k) * (1f - k);
+            float distance = Mathf.Max(0f, S.buttons.riseDistance);
+
+            buttonsRoot.anchoredPosition = buttonsHome + Vector2.down * (distance * (1f - eased));
+        }
+
+        /// <summary>Waits for a button under the stars, then gives the press a breath before the report leaves.</summary>
+        IEnumerator WaitForPress()
+        {
+            // A button pressed while the show was still playing has already chosen where to go.
+            if (!choiceMade)
+            {
+                waitingForPress = true;
+
+                while (!choiceMade) yield return null;
+
+                waitingForPress = false;
+            }
+
+            // The report takes a breath after the press, so the screen does not change under the finger.
+            // The plate and the buttons fade out over that time, so the pause reads as a transition, not as a freeze.
+            float delay = Mathf.Max(0f, S.leave.tapReleaseDelay);
+            if (delay <= 0f) yield break;
+
+            float startBackdrop = backdrop != null ? backdropColor.a : 0f;
+            float startButtons = ButtonsGroup != null ? ButtonsGroup.alpha : 0f;
+            float t = 0f;
+
+            while (t < delay)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / delay);
+
+                if (backdrop != null)
+                {
+                    var tint = backdropColor;
+                    tint.a = startBackdrop * (1f - k);
+                    backdrop.color = tint;
+                }
+
+                if (ButtonsGroup != null) ButtonsGroup.alpha = startButtons * (1f - k);
+
+                yield return null;
+            }
+        }
+
+        /// <summary>Where the pressed button takes the game: Start moves on, Home opens the level select, Restart reloads the level, Top Score opens the statistics.</summary>
+        void PerformChoice()
+        {
+            switch (choice)
+            {
+                case ReportChoice.Start:
+                    // The ball chooses: the next level after a win, the same one after a loss.
+                    if (ball != null) ball.ContinueAfterBriefing();
+                    break;
+
+                case ReportChoice.Home:
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(Campaign.LevelSelectScene);
+                    break;
+
+                case ReportChoice.Restart:
+                    var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+
+                    if (scene.buildIndex >= 0) UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
+                    else UnityEngine.SceneManagement.SceneManager.LoadScene(scene.name);
+                    break;
+
+                case ReportChoice.TopScore:
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(Campaign.TopScoresScene);
+                    break;
+            }
         }
 
         /// <summary>Takes the report off the screen; the level is free to move on.</summary>
@@ -269,7 +586,7 @@ namespace AstraBricks
 
             // The clock states the time left and gives it away as the counter earns: every step the clock
             // runs down to zero while the points of that time count up.
-            yield return Count(activity, rhythm, 0, points, null, k => WriteClock(activity, left * (1f - k)));
+            yield return Count(activity, rhythm, 0, points, k => WriteClock(activity, left * (1f - k)));
         }
 
         /// <summary>Writes the clock of the time row: the time left runs down to zero while the points count up.</summary>
@@ -292,7 +609,7 @@ namespace AstraBricks
             int points = LifeBonusPoints();
 
             // Every life given away turns into its points: the lives run down to zero as the counter earns.
-            yield return Count(activity, rhythm, 0, points, null, k => WriteLives(activity, lives * (1f - k)));
+            yield return Count(activity, rhythm, 0, points, k => WriteLives(activity, lives * (1f - k)));
         }
 
         /// <summary>Writes the lives of the life row: the lives left run down to zero while the points count up.</summary>
@@ -322,36 +639,27 @@ namespace AstraBricks
 
             if (activity == null || rhythm == null || !rhythm.show) yield break;
 
-            yield return Count(activity, rhythm, from, to, null);
+            yield return Count(activity, rhythm, from, to);
         }
 
-        /// <summary>All-time total: counts from the saved total up by the finished level, then saves it.</summary>
+        /// <summary>
+        /// All-time total: counts from the saved total one run below up to the saved total. The run is
+        /// already booked into the saved progress by the finish (BallController.ShowBriefing), so this
+        /// row only shows it.
+        /// </summary>
         IEnumerator CountCareerScore()
         {
             var activity = careerActivity;
             var rhythm = S.allTimeTotal;
 
             int earned = Mathf.Max(0, levelFinal);
-            int from = preview ? 0 : ProgressStore.TotalScore;
-            int to = preview ? previewCareer : from + earned;
+            int to = preview ? previewCareer : ProgressStore.TotalScore;
+            int from = preview ? 0 : Mathf.Max(0, to - earned);
 
-            // A hidden row still saves the run: the progress must not depend on the report being visible.
-            if (activity == null || rhythm == null || !rhythm.show)
-            {
-                if (!preview) CommitCareerScore();
-                yield break;
-            }
+            // A hidden row still shows nothing, the run is saved either way.
+            if (activity == null || rhythm == null || !rhythm.show) yield break;
 
-            yield return Count(activity, rhythm, from, to, preview ? null : (System.Action)CommitCareerScore);
-        }
-
-        /// <summary>The level is over and its score is final: only now does it go into the saved progress.</summary>
-        void CommitCareerScore()
-        {
-            if (careerCommitted) return;
-
-            careerCommitted = true;
-            ProgressStore.AddScore(Mathf.Max(0, levelFinal));
+            yield return Count(activity, rhythm, from, to);
         }
 
         /// <summary>
@@ -360,7 +668,7 @@ namespace AstraBricks
         /// <paramref name="onProgress"/> is told how far the counter has run, 0 to 1: the time and life rows use it
         /// to let their clock and lives run down while the points count up.
         /// </summary>
-        IEnumerator Count(ReportActivity activity, ReportRowTiming rhythm, int from, int to, System.Action onCounted,
+        IEnumerator Count(ReportActivity activity, ReportRowTiming rhythm, int from, int to,
             System.Action<float> onProgress = null)
         {
             activity.Show(true);
@@ -373,9 +681,9 @@ namespace AstraBricks
             float fade = Mathf.Max(0.01f, rhythm.fadeTime);
 
             float t = 0f;
-            while (t < fade)
+            while (t < fade && !skipRequested)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.unscaledDeltaTime * showSpeed;
                 float k = Mathf.Clamp01(t / fade);
 
                 activity.SetAlpha(k);
@@ -393,9 +701,9 @@ namespace AstraBricks
             float countTime = Mathf.Max(0.01f, rhythm.countTime);
 
             t = 0f;
-            while (t < countTime)
+            while (t < countTime && !skipRequested)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.unscaledDeltaTime * showSpeed;
                 float k = Mathf.Clamp01(t / countTime);
 
                 WriteNumber(activity, rhythm, Mathf.RoundToInt(Mathf.Lerp(from, to, k)));
@@ -407,8 +715,6 @@ namespace AstraBricks
             if (onProgress != null) onProgress(1f);
             StopCounterSound();
 
-            if (onCounted != null) onCounted();
-
             float endScale = Mathf.Clamp(rhythm.endScale, 0.2f, 1f);
             float shrink = Mathf.Max(0.01f, rhythm.shrinkTime);
 
@@ -416,9 +722,9 @@ namespace AstraBricks
             if (endScale < 0.999f)
             {
                 t = 0f;
-                while (t < shrink)
+                while (t < shrink && !skipRequested)
                 {
-                    t += Time.unscaledDeltaTime;
+                    t += Time.unscaledDeltaTime * showSpeed;
                     float k = Mathf.Clamp01(t / shrink);
                     float eased = 1f - (1f - k) * (1f - k);
 
@@ -435,7 +741,7 @@ namespace AstraBricks
             }
 
             float pause = Mathf.Max(0f, rhythm.pause);
-            if (pause > 0f) yield return new WaitForSecondsRealtime(pause);
+            if (pause > 0f) yield return Pause(pause);
         }
 
         /// <summary>
@@ -477,9 +783,9 @@ namespace AstraBricks
             }
 
             float t = 0f;
-            while (t < fade)
+            while (t < fade && !skipRequested)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.unscaledDeltaTime * showSpeed;
                 float k = Mathf.Clamp01(t / fade);
 
                 for (int i = 0; i < frameHomes.Length; i++)
@@ -522,9 +828,9 @@ namespace AstraBricks
             float flyTime = Mathf.Max(0.01f, S.stars.flyTime);
 
             float t = 0f;
-            while (t < flyTime)
+            while (t < flyTime && !skipRequested)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.unscaledDeltaTime * showSpeed;
                 float k = Mathf.Clamp01(t / flyTime);
                 float eased = 1f - (1f - k) * (1f - k);
 
@@ -539,14 +845,14 @@ namespace AstraBricks
             rect.localScale = home.scale;
             SetAlpha(icon, home.color, 1f);
 
-            ShakeCamera(slot);
+            if (!skipRequested) ShakeCamera(slot);
 
             float popTime = Mathf.Max(0.01f, S.stars.popTime);
 
             t = 0f;
-            while (t < popTime)
+            while (t < popTime && !skipRequested)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.unscaledDeltaTime * showSpeed;
                 float k = Mathf.Clamp01(t / popTime);
                 float scale = k < 0.5f
                     ? Mathf.Lerp(1f, S.stars.popScale, k * 2f)
@@ -557,6 +863,20 @@ namespace AstraBricks
             }
 
             rect.localScale = home.scale;
+        }
+
+        /// <summary>Places a star straight into its slot: the impatient skip shows every earned star at once.</summary>
+        void ShowStarInstantly(int slot)
+        {
+            if (slot < 0 || slot >= starHomes.Length) return;
+
+            var home = starHomes[slot];
+            if (home.rect == null) return;
+
+            home.rect.gameObject.SetActive(true);
+            home.rect.anchoredPosition = home.position;
+            home.rect.localScale = home.scale;
+            SetAlpha(home.rect.GetComponent<Image>(), home.color, 1f);
         }
 
         /// <summary>Which slot the next star lands on: sides first, the middle one last.</summary>
@@ -587,6 +907,9 @@ namespace AstraBricks
 
         void PlayStarSound(int index)
         {
+            // The report has its own source, so the settings switch must be checked here: the SoundPlayer mute does not reach it.
+            if (!SoundPlayer.SoundEnabled) return;
+
             var sounds = S.stars.sounds;
             if (sounds == null || sounds.Length == 0) return;
 
@@ -606,13 +929,14 @@ namespace AstraBricks
 
         // ------------------------------------------------------------------ points
 
-        /// <summary>Points the finish earns for the time left on the clock: nothing once the limit is gone.</summary>
+        /// <summary>Points the finish earns for the time left on the clock: nothing once the limit is gone.
+        /// The row switch only hides the row; whether the row is drawn never changes the points. The same
+        /// number is booked into the saved progress by the finish, so the row never depends on a prefab link.</summary>
         int TimeBonusPoints()
         {
-            if (S.timeBonus == null || !S.timeBonus.show) return 0;
             if (preview) return previewTime;
 
-            return Mathf.FloorToInt(TimeLeftAtFinish()) * Mathf.Max(0, Cfg.rating.pointsPerSecondLeft);
+            return LevelRating.TimeBonus(TimeLeftAtFinish(), Cfg.rating.pointsPerSecondLeft);
         }
 
         /// <summary>Seconds the clock had left when the level finished.</summary>
@@ -637,7 +961,7 @@ namespace AstraBricks
         {
             if (preview) return previewLife;
 
-            return Mathf.Clamp(shown.Lives, 0, 999) * Mathf.Max(0, Cfg.rating.pointsPerLife);
+            return LevelRating.LifeBonus(shown.Lives, Cfg.rating.pointsPerLife);
         }
 
         // ------------------------------------------------------------------ authored state
@@ -655,6 +979,7 @@ namespace AstraBricks
             starHomes = Capture(stars);
 
             if (backdrop != null) backdropColor = backdrop.color;
+            if (buttonsRoot != null) buttonsHome = buttonsRoot.anchoredPosition;
         }
 
         static PictureHome[] Capture(Image[] pictures)
@@ -710,51 +1035,20 @@ namespace AstraBricks
             HideRow(careerActivity);
 
             if (backdrop != null) backdrop.gameObject.SetActive(false);
+
+            if (buttonsRoot != null)
+            {
+                var group = ButtonsGroup;
+                if (group != null) group.alpha = 0f;
+
+                buttonsRoot.anchoredPosition = buttonsHome;
+                buttonsRoot.gameObject.SetActive(false);
+            }
         }
 
         static void HideRow(ReportActivity activity)
         {
             if (activity != null) activity.Show(false);
-        }
-
-        /// <summary>Any tap anywhere leaves the report: no button, the whole screen counts.</summary>
-        IEnumerator WaitForTap()
-        {
-            waitingForPress = true;
-
-            // The tap that is already down when the report opens must not skip it.
-            yield return null;
-
-            while (true)
-            {
-                if (PointerPressed(out var _)) break;
-                yield return null;
-            }
-
-            waitingForPress = false;
-
-            // The report takes a breath after the tap, so the screen does not change under the finger.
-            // The plate fades out over that time, so the pause reads as a transition, not as a freeze.
-            float delay = Mathf.Max(0f, S.leave.tapReleaseDelay);
-
-            if (delay > 0f && backdrop != null)
-            {
-                float start = backdropColor.a;
-                float t = 0f;
-
-                while (t < delay)
-                {
-                    t += Time.unscaledDeltaTime;
-
-                    var tint = backdropColor;
-                    tint.a = start * (1f - Mathf.Clamp01(t / delay));
-                    backdrop.color = tint;
-
-                    yield return null;
-                }
-            }
-
-            if (ball != null) ball.ContinueAfterBriefing();
         }
 
         /// <summary>The report has played out: only now may the level start its result countdown.</summary>
@@ -800,10 +1094,12 @@ namespace AstraBricks
         {
             float total = Mathf.Max(0f, S.stars.frameFadeTime);
 
-            total += RowDuration(S.timeBonus, timeActivity, TimeBonusPoints());
-            total += RowDuration(S.lifeBonus, lifeActivity, LifeBonusPoints());
-            total += RowDuration(S.levelTotal, levelActivity, 1);
-            total += RowDuration(S.allTimeTotal, careerActivity, 1);
+            if (S.leave.waitForTap) total += Mathf.Max(Mathf.Max(0f, S.buttons.fadeTime), Mathf.Max(0f, S.buttons.riseTime));
+
+            total += RowDuration(S.timeBonus, timeActivity);
+            total += RowDuration(S.lifeBonus, lifeActivity);
+            total += RowDuration(S.levelTotal, levelActivity);
+            total += RowDuration(S.allTimeTotal, careerActivity);
 
             float drop = Mathf.Max(0f, S.stars.flyTime) + Mathf.Max(0f, S.stars.popTime);
             float gap = Mathf.Max(0f, S.stars.gap - S.stars.flyTime - S.stars.popTime);
@@ -815,7 +1111,7 @@ namespace AstraBricks
         }
 
         /// <summary>How long one row keeps the show. A row that is not in the report takes no time.</summary>
-        static float RowDuration(ReportRowTiming rhythm, ReportActivity activity, int points)
+        static float RowDuration(ReportRowTiming rhythm, ReportActivity activity)
         {
             if (rhythm == null || activity == null || !rhythm.show) return 0f;
 
@@ -836,28 +1132,6 @@ namespace AstraBricks
         {
             var player = SoundPlayer.Current;
             if (player != null) player.StopCounterLoop();
-        }
-
-        /// <summary>Where the pointer went down this frame. Same devices the paddle reads.</summary>
-        static bool PointerPressed(out Vector2 screen)
-        {
-            screen = Vector2.zero;
-
-            var touch = UnityEngine.InputSystem.Touchscreen.current;
-            if (touch != null && touch.primaryTouch.press.wasPressedThisFrame)
-            {
-                screen = touch.primaryTouch.position.ReadValue();
-                return true;
-            }
-
-            var mouse = UnityEngine.InputSystem.Mouse.current;
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
-            {
-                screen = mouse.position.ReadValue();
-                return true;
-            }
-
-            return false;
         }
     }
 }

@@ -1,0 +1,11 @@
+; Pool 1, level 14: Steps. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 161: three stars for finishing inside this many seconds.
+; difficulty 1
+2222222222
+5555555555
+.44444444.
+..333333..
+...2222...
+....11....
+...1111...

@@ -67,7 +67,7 @@ namespace AstraBricks.Core
         }
 
         /// <summary>
-        /// Bounce direction off the paddle, driven by the contact point offset, like GetBoundDirection.
+        /// Bounce direction off the paddle, driven by the contact point offset, like PaddleController.
         /// With a fixed angle the contact point only picks the side; a dead-centre hit takes a random side.
         /// </summary>
         public Vec2 BounceDirection(float contactX, in FieldParams field, Rng rng = null)

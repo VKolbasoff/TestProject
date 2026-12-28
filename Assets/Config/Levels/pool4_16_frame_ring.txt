@@ -1,0 +1,16 @@
+; Pool 4, level 16: frame_ring.
+; par 374: three stars for finishing inside this many seconds.
+; difficulty 7
+; explosive 'X': four blocks around the concrete core
+yyyyyyyyyy
+y34512345y
+y45123451y
+y51234512y
+yXHHHHX23y
+y2HHHH234y
+yXHHHHX45y
+y45123451y
+y51234512y
+y12345123y
+yyyyyyyyyy
+1111111111

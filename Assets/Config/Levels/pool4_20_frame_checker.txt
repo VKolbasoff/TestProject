@@ -1,0 +1,15 @@
+; Pool 4, level 20: frame_checker.
+; par 537: three stars for finishing inside this many seconds.
+; difficulty 9
+yyyyyyyyyy
+yH1H1H1H1y
+y1H1H1H1Hy
+yH1H1H1H1y
+y1H1H1H1Hy
+yH1H1H1H1y
+y1H1H1H1Hy
+yH1H1H1H1y
+y1H1H1H1Hy
+yH1H1H1H1y
+yyyyyyyyyy
+5555555555

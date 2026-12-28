@@ -1,0 +1,13 @@
+; Pool 1, level 3: Butterfly. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 126: three stars for finishing inside this many seconds.
+; difficulty 1
+55......55
+555....555
+.555..555.
+..555555..
+...5555...
+..444444..
+...4444...
+....44....
+.22222222.

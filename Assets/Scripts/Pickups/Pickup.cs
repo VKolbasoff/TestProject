@@ -12,6 +12,7 @@ namespace AstraBricks
         GameConfig config;
         PickupDefinition definition;
         PaddleController paddle;
+        ScoreTracker score;
         float halfSize;
         Vector2 velocity;
 
@@ -105,16 +106,27 @@ namespace AstraBricks
             if (token.y < paddlePosition.y - paddle.HalfHeight - halfSize) return false;
             if (Mathf.Abs(token.x - paddlePosition.x) > paddle.HalfWidth + halfSize) return false;
 
+            // Points go in before the effect: losing the last life finishes the level inside Apply,
+            // and the briefing must already count these points. They are paid even then.
+            AwardScore(token);
+
             var modifiers = ModifierService.Current;
             if (modifiers != null) modifiers.Apply(definition);
 
-            // Debuffs give the camera a short jolt and a warning tick the moment they are caught,
-            // buffs stay quiet.
-            if (definition != null && definition.isDebuff)
+            // Both kinds answer with their own sound the moment they are caught; debuffs also give
+            // the camera a short jolt.
+            if (definition != null)
             {
                 var sound = SoundPlayer.Current;
-                if (sound != null) sound.PlayDebuffPickup();
+                if (sound != null)
+                {
+                    if (definition.isDebuff) sound.PlayDebuffPickup();
+                    else sound.PlayBuffPickup();
+                }
+            }
 
+            if (definition != null && definition.isDebuff)
+            {
                 var camera = PlayfieldCamera.Current;
                 if (camera != null)
                 {
@@ -125,6 +137,21 @@ namespace AstraBricks
 
             Destroy(gameObject);
             return true;
+        }
+
+        /// <summary>
+        /// Points and the floating number for this pickup, both at the catch point. A buff adds its score,
+        /// a debuff takes the same number off; the popup always gets the number as is and tells them apart by colour.
+        /// </summary>
+        void AwardScore(Vector3 token)
+        {
+            if (definition == null || definition.score <= 0) return;
+
+            if (score == null) score = FindAnyObjectByType<ScoreTracker>();
+            if (score != null) score.Add(definition.isDebuff ? -definition.score : definition.score);
+
+            var popup = PickupScorePopup.Current;
+            if (popup != null) popup.Show(token, definition.score, definition.isDebuff);
         }
     }
 }

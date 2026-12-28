@@ -24,6 +24,7 @@ namespace AstraBricks
         float weight;
         float target;
         float moveTime = 0.5f;
+        BackgroundReportScale[] scalers;
 
         /// <summary>Focus of the scene, or null when there is none: the background then stays as it is.</summary>
         public static BackgroundFocus Current
@@ -114,10 +115,42 @@ namespace AstraBricks
             var settings = Cfg.background;
 
             if (nearLayer != null)
-                nearLayer.textureZoom = nearBase * Mathf.Lerp(1f, Mathf.Max(0.01f, settings.reportNearZoom), eased);
+                nearLayer.textureZoom = nearBase * Mathf.Lerp(1f, Mathf.Max(0.01f, ReportZoom(nearLayer, settings.reportNearZoom)), eased);
 
             if (farLayer != null)
-                farLayer.textureZoom = farBase * Mathf.Lerp(1f, Mathf.Max(0.01f, settings.reportFarZoom), eased);
+                farLayer.textureZoom = farBase * Mathf.Lerp(1f, Mathf.Max(0.01f, ReportZoom(farLayer, settings.reportFarZoom)), eased);
+
+            ApplyScalers(eased);
+        }
+
+        /// <summary>
+        /// Composed background pieces (for example the black hole of the fourth block) grow and shrink with
+        /// the same weight as the layers. Found on demand: block backgrounds are spawned after this object wakes up.
+        /// </summary>
+        void ApplyScalers(float eased)
+        {
+            bool any = false;
+            if (scalers != null)
+            {
+                for (int i = 0; i < scalers.Length; i++)
+                {
+                    if (scalers[i] != null) { any = true; break; }
+                }
+            }
+            if (!any) scalers = FindObjectsByType<BackgroundReportScale>(FindObjectsInactive.Include);
+            if (scalers == null) return;
+
+            for (int i = 0; i < scalers.Length; i++)
+            {
+                var scaler = scalers[i];
+                if (scaler != null) scaler.Apply(eased);
+            }
+        }
+
+        /// <summary>Report zoom of a layer: its own value when it carries no config (block background prefabs), otherwise the config one.</summary>
+        static float ReportZoom(BackgroundLayer layer, float fromConfig)
+        {
+            return layer.config != null ? fromConfig : layer.reportZoom;
         }
     }
 }

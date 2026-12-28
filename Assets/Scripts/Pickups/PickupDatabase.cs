@@ -80,12 +80,19 @@ namespace AstraBricks
         [Tooltip("True for a debuff: the token is drawn with the tint as is, buffs stay bright.")]
         public bool isDebuff;
 
-        [Tooltip("Brick type number from BrickDatabase that a converting pickup turns every brick into. Used by ConvertBricks.")]
+        [Tooltip("Brick type number from BrickDatabase that a converting pickup turns every brick into. Used by ConvertBricks when the list is empty.")]
         [Min(0)]
         public int targetBrick = 0;
 
+        [Tooltip("Optional list of brick type numbers from BrickDatabase for a converting pickup: the whole field turns into one colour picked at random from the list, never the same colour as the previous conversion. Empty = targetBrick is used for every brick. Used by ConvertBricks.")]
+        public int[] targetBricks = new int[0];
+
         [Tooltip("Direction of the conversion wave, used by ConvertBricks: true = left to right, false = right to left.")]
         public bool waveLeftToRight = true;
+
+        [Tooltip("Points for catching this pickup. 0 = no points. A debuff takes the same number off the score instead of adding it (the level score never drops below zero).")]
+        [Min(0)]
+        public int score = 0;
     }
 
     /// <summary>
@@ -123,16 +130,51 @@ namespace AstraBricks
             if (total <= 0f) return null;
 
             float roll = UnityEngine.Random.Range(0f, total);
+            PickupDefinition last = null;
+
             for (int i = 0; i < pickups.Length; i++)
             {
                 var p = pickups[i];
-                if (p == null) continue;
+                if (p == null || p.weight <= 0f) continue;
 
+                last = p;
+                roll -= p.weight;
+                if (roll <= 0f) return p;
+            }
+
+            // A float remainder can leave the roll just above zero: fall back to the last pickup that
+            // actually can drop, never to the tail of the array (which may be empty or weightless).
+            return last;
+        }
+
+        /// <summary>
+        /// Random pickup of one kind, weighted by its drop chance among its own kind only: true picks a debuff,
+        /// false picks a buff. Null when that kind has no drop weight.
+        /// </summary>
+        public PickupDefinition RandomPickup(bool debuff)
+        {
+            if (pickups == null) return null;
+
+            float total = 0f;
+            for (int i = 0; i < pickups.Length; i++)
+                if (pickups[i] != null && pickups[i].isDebuff == debuff) total += Mathf.Max(0f, pickups[i].weight);
+
+            if (total <= 0f) return null;
+
+            float roll = UnityEngine.Random.Range(0f, total);
+            PickupDefinition last = null;
+
+            for (int i = 0; i < pickups.Length; i++)
+            {
+                var p = pickups[i];
+                if (p == null || p.isDebuff != debuff) continue;
+
+                last = p;
                 roll -= Mathf.Max(0f, p.weight);
                 if (roll <= 0f) return p;
             }
 
-            return pickups[pickups.Length - 1];
+            return last;
         }
 
         /// <summary>Pickup with the given number, or null.</summary>

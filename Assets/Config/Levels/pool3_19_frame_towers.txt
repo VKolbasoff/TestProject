@@ -1,0 +1,15 @@
+; Pool 3, level 19: frame_towers.
+; par 508: three stars for finishing inside this many seconds.
+; difficulty 9
+yyyyyyyyyy
+yHH51HH45y
+yHH12HH51y
+yHH23HH12y
+yHH34HH23y
+yHH45HH34y
+yHH51HH45y
+yHH12HH51y
+yHH23HH12y
+yHH34HH23y
+yyyyyyyyyy
+1111111111

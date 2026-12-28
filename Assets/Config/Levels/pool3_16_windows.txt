@@ -1,0 +1,11 @@
+; Pool 3, level 16: windows.
+; par 363: three stars for finishing inside this many seconds.
+; difficulty 5
+yyyyyyyyyy
+yHHyHHyyHy
+yyyyyyyyyy
+yHHyHHyyHy
+yyyyyyyyyy
+1111111111
+5555555555
+4444444444

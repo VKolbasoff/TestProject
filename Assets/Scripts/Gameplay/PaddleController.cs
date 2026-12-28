@@ -23,6 +23,7 @@ namespace AstraBricks
         public Transform visual;
 
         BoxCollider2D box;
+        SpriteRenderer visualRenderer;
         float targetX;
         Vector2 lastPointerScreen;
         bool pointerHeld;
@@ -147,6 +148,7 @@ namespace AstraBricks
         {
             var cfg = Cfg;
             float width = cfg.paddle.width * WidthMultiplier;
+            if (cfg.paddle.maxWidth > 0f) width = Mathf.Min(width, cfg.paddle.maxWidth);
 
             if (box == null) box = GetComponent<BoxCollider2D>();
             if (box != null)
@@ -156,7 +158,9 @@ namespace AstraBricks
             }
 
             if (visual == null) visual = transform.Find("Sprite");
-            var sr = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
+            // Cached: ApplySize runs every frame for live tuning, there is no need to get the renderer each time.
+            if (visualRenderer == null && visual != null) visualRenderer = visual.GetComponent<SpriteRenderer>();
+            var sr = visualRenderer;
             if (sr == null || sr.sprite == null) return;
 
             var target = new Vector2(width, cfg.paddle.height);
@@ -220,6 +224,23 @@ namespace AstraBricks
                 return;
             }
 
+            // Taps on the settings screen (or on its gear) are not paddle input: the paddle stays put,
+            // so closing the screen does not send it to wherever the last tap was.
+            var settings = SettingsHud.Active;
+            if (settings != null && settings.BlocksPointer(pointer))
+            {
+                pointerHeld = false;
+                return;
+            }
+
+            // A pointer on the side bars of the portrait window is not a paddle input: the camera does not
+            // draw there. Without the bars the camera pixel rect is the whole screen, so nothing is dropped.
+            if (targetCamera != null && !targetCamera.pixelRect.Contains(pointer))
+            {
+                pointerHeld = false;
+                return;
+            }
+
             if (Cfg.paddle.controlMode == PaddleControlMode.Absolute)
             {
                 targetX = PointerWorldX(pointer);
@@ -242,8 +263,10 @@ namespace AstraBricks
         /// <summary>How many world units one screen pixel covers along X.</summary>
         float WorldPerPixel()
         {
-            if (targetCamera == null || Screen.width <= 0) return 0f;
-            return 2f * targetCamera.orthographicSize * targetCamera.aspect / Screen.width;
+            // The camera view, not the screen: in the portrait window a wide screen has side bars the
+            // camera does not draw into.
+            if (targetCamera == null || targetCamera.pixelWidth <= 0) return 0f;
+            return 2f * targetCamera.orthographicSize * targetCamera.aspect / targetCamera.pixelWidth;
         }
 
         /// <summary>World X coordinate of a screen point.</summary>
@@ -251,15 +274,6 @@ namespace AstraBricks
         {
             if (targetCamera == null) return 0f;
             return targetCamera.ScreenToWorldPoint(new Vector3(screenPoint.x, screenPoint.y, 0f)).x;
-        }
-
-        /// <summary>Bounce direction from the hit point: from -boundDirection to +boundDirection.</summary>
-        public Vector2 GetBoundDirection(Vector2 point)
-        {
-            float half = Mathf.Max(0.0001f, HalfWidth);
-            float offset = Mathf.Clamp((point.x - transform.position.x) / half, -1f, 1f);
-            float angle = Cfg.paddle.boundDirection * offset * Mathf.Deg2Rad;
-            return new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)).normalized;
         }
     }
 }

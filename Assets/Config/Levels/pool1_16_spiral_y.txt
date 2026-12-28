@@ -1,0 +1,20 @@
+; Pool 1, level 16: spiral_y.
+; par 349: three stars for finishing inside this many seconds.
+; difficulty 6
+yyyyyyyyyy
+y11111111y
+y1yyyyyy1y
+y1y1111y1y
+y1y1yy1y1y
+y1y1yy1y1y
+y1y1yy1y1y
+y1y1111y1y
+yyyyyyyyyy
+1111111111
+pppppppppp
+bbbbbbbbbb
+3333333333
+2222222222
+..........
+..........
+..........

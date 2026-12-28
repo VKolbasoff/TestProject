@@ -51,6 +51,21 @@ namespace AstraBricks
             return Mathf.Clamp(stars, 0, MaxStars);
         }
 
+        /// <summary>
+        /// Bonus for the time left on the clock: whole seconds left times the rate per second,
+        /// nothing once the clock is gone.
+        /// </summary>
+        public static int TimeBonus(float secondsLeft, int pointsPerSecondLeft)
+        {
+            return Mathf.FloorToInt(Mathf.Max(0f, secondsLeft)) * Mathf.Max(0, pointsPerSecondLeft);
+        }
+
+        /// <summary>Bonus for the lives left at the finish: lives times the rate per life.</summary>
+        public static int LifeBonus(int lives, int pointsPerLife)
+        {
+            return Mathf.Clamp(lives, 0, 999) * Mathf.Max(0, pointsPerLife);
+        }
+
         /// <summary>Star row like "★★☆" for a HUD label.</summary>
         public static string Row(int stars, string filled, string empty)
         {

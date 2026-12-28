@@ -1,0 +1,20 @@
+; Pool 1, level 5: three_towers.
+; par 221: three stars for finishing inside this many seconds.
+; difficulty 4
+r.r....r.r
+rrr....rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+rrr.rr.rrr
+2222222222

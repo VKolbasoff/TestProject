@@ -1,0 +1,15 @@
+; Pool 3, level 18: frame_wave.
+; par 453: three stars for finishing inside this many seconds.
+; difficulty 8
+yyyyyyyyyy
+y34HH2345y
+y4HHHH451y
+yHHHHHH12y
+y12345123y
+y23HH1234y
+y3HHHH345y
+yHHHHHH51y
+y51234512y
+y12HH5123y
+yyyyyyyyyy
+1111111111

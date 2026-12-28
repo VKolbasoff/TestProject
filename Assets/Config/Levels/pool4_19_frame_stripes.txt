@@ -1,0 +1,15 @@
+; Pool 4, level 19: frame_stripes.
+; par 511: three stars for finishing inside this many seconds.
+; difficulty 9
+yyyyyyyyyy
+y2H2H2H2Hy
+y3H3H3H3Hy
+y4H4H4H4Hy
+y5H5H5H5Hy
+y1H1H1H1Hy
+y2H2H2H2Hy
+y3H3H3H3Hy
+y4H4H4H4Hy
+y5H5H5H5Hy
+yyyyyyyyyy
+5555555555

@@ -13,6 +13,7 @@ namespace AstraBricks.Core
         public const char Empty = '.';
         public const char Steel = '#';
         public const char Reinforced = '@';
+        public const char Explosive = 'X';
 
         public const int SymbolEmpty = 0;
         public const int SymbolGlass1 = 1;
@@ -22,6 +23,7 @@ namespace AstraBricks.Core
         public const int SymbolStable = 9;
         public const int SymbolInvisible = 10;
         public const int SymbolInvisible2 = 11;
+        public const int SymbolExplosive = 12;
 
         /// <summary>Steel bricks by colour: 20 + (int)BrickColor, so 'b' is the blue steel brick.</summary>
         public const int SymbolSteelRed = 20;
@@ -84,14 +86,24 @@ namespace AstraBricks.Core
 
         public static char CharOfSymbol(int symbol)
         {
+            // Every symbol round-trips through SymbolOfChar: the text written by ToText parses back
+            // into the same bricks (hard, stable, both invisibles and the coloured steel included).
             switch (symbol)
             {
                 case 0: return Empty;
                 case SymbolReinforced: return Reinforced;
                 case SymbolSteel: return Steel;
+                case SymbolHard: return 'H';
+                case SymbolStable: return 'S';
                 case SymbolInvisible: return 'I';
                 case SymbolInvisible2: return 'J';
-                default: return (char)('0' + symbol);
+                case SymbolExplosive: return Explosive;
+                case SymbolSteelRed: return 'r';
+                case SymbolSteelGold: return 'y';
+                case SymbolSteelGreen: return 'g';
+                case SymbolSteelBlue: return 'b';
+                case SymbolSteelPurple: return 'p';
+                default: return symbol >= 1 && symbol <= 5 ? (char)('0' + symbol) : Empty;
             }
         }
 
@@ -106,6 +118,7 @@ namespace AstraBricks.Core
                 case 'S': return SymbolStable;
                 case 'I': return SymbolInvisible;
                 case 'J': return SymbolInvisible2;
+                case Explosive: return SymbolExplosive;
                 case 'r': return SymbolSteelRed;
                 case 'y': return SymbolSteelGold;
                 case 'g': return SymbolSteelGreen;

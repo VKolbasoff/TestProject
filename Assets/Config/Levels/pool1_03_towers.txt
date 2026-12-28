@@ -1,0 +1,18 @@
+; Pool 1, level 3: towers.
+; par 203: three stars for finishing inside this many seconds.
+; difficulty 4
+SS......SS
+SS.1111.SS
+SS.1551.SS
+SS.1441.SS
+SS.1331.SS
+SS.1221.SS
+SS.1111.SS
+SS......SS
+SS111111SS
+SS1HHHH1SS
+SS111111SS
+SS......SS
+SS111111SS
+SS.1111.SS
+SSS1111SSS

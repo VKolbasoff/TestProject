@@ -1,0 +1,18 @@
+; Pool 4, level 11: air_float.
+; par 294: three stars for finishing inside this many seconds.
+; difficulty 5
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.IHH.I.I
+I.I.HHI.I.
+.I.I11.I.I
+I.I.22I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.

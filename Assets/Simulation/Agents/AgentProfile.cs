@@ -120,6 +120,31 @@ namespace AstraBricks.Simulation
             };
         }
 
-        public static AgentProfile[] All() => new[] { Robot(), Expert(), Average(), Rookie(), Phone() };
+        /// <summary>
+        /// Player model for grading levels against a human (25.12.2026, Kolbasoff: «тестеру нужно сделать
+        /// человеческую реакцию, мы тестим для людей»). Reaction 0.2 s: a human hand-to-paddle delay
+        /// (the 19.12.2026 calibration used 0.12 s, which is faster than a human reacts).
+        /// Constant aim noise 1, wide aim slips of +-14 every 0.5 s, re-plan every 0.1 s.
+        /// Old calibration against the real runs of 19.12.2026 on the ideal level 11 (6 clears):
+        /// real runs mean 40.4 s, median 43.1 s, 2.7 lost events; the 0.12 s profile gave mean ~52 s,
+        /// median ~42 s, ~1.4 lost events over 100 runs (timing median lined up, loss count did not).
+        /// </summary>
+        public static AgentProfile Player()
+        {
+            return new AgentProfile
+            {
+                Name = "player",
+                ReactionTime = 0.20f,
+                AimError = 0f,
+                AimNoise = 1.0f,
+                AimJitter = 14f,
+                JitterPeriod = 0.5f,
+                BrickAim = true,
+                ThinkInterval = 0.10f,
+                Rigid = false
+            };
+        }
+
+        public static AgentProfile[] All() => new[] { Robot(), Expert(), Average(), Rookie(), Phone(), Player() };
     }
 }

@@ -1,0 +1,19 @@
+; Pool 4, level 12: grad_diag.
+; par 302: three stars for finishing inside this many seconds.
+; difficulty 5
+; explosive 'X': two chain pairs near the centre
+1122334455
+1223344551
+2233445511
+2334455112
+3344551122
+3445511223
+4455112233
+4551XX2334
+5511223344
+5112233445
+1122334455
+1223344551
+2233XX5511
+2334455112
+3344551122

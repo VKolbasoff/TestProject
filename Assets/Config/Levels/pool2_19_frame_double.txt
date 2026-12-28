@@ -1,0 +1,15 @@
+; Pool 2, level 19: frame_double.
+; par 499: three stars for finishing inside this many seconds.
+; difficulty 8
+yyyyyyyyyy
+yHHHHHHHHy
+yH451234Hy
+yH512345Hy
+yH123451Hy
+yH234512Hy
+yH345123Hy
+yH451234Hy
+yHHHHHHHHy
+yyyyyyyyyy
+1111111111
+5555555555

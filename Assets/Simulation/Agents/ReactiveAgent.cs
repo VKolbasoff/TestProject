@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AstraBricks.Core;
 
 namespace AstraBricks.Simulation
@@ -6,7 +7,9 @@ namespace AstraBricks.Simulation
     /// <summary>
     /// Human-like agent. It does what a player actually does: waits under the ball while the ball flies up,
     /// then picks a brick it wants to hit and places the paddle so that the bounce angle points at it.
-    /// A constant reaction delay, an aim error and a periodic aim wobble stand in for human imprecision.
+    /// Between the ball passes it goes for a buff token that will cross the paddle in reach and steps
+    /// aside from a debuff. A constant reaction delay, an aim error and a periodic aim wobble stand in
+    /// for human imprecision.
     /// </summary>
     public sealed class ReactiveAgent : IAgent
     {
@@ -52,11 +55,14 @@ namespace AstraBricks.Simulation
             for (int i = 0; i < HistorySize; i++) history[i] = world.Paddle.X;
         }
 
-        public void Update(SimWorld world, BallSim ball, float dt)
+        public void Update(SimWorld world, IList<BallSim> balls, float dt)
         {
+            if (balls == null || balls.Count == 0) return;
+
             UpdateJitter(dt);
 
-            float target = ChooseTarget(world, ball) + profile.AimError + bias + jitter;
+            BallSim ball = AgentSight.PickBall(world, balls);
+            float target = ChooseTarget(world, balls, ball, dt) + profile.AimError + bias + jitter;
 
             history[head] = target;
             head = (head + 1) % HistorySize;
@@ -78,25 +84,38 @@ namespace AstraBricks.Simulation
         /// <summary>
         /// Where the paddle should go: under the ball while the ball is flying up,
         /// otherwise behind the impact point by the angle that sends the ball at a chosen brick.
+        /// Pickups may take over the target while the ball is far from the paddle.
         /// </summary>
-        float ChooseTarget(SimWorld world, BallSim ball)
+        float ChooseTarget(SimWorld world, IList<BallSim> balls, BallSim ball, float dt)
         {
             float impactX = PredictImpactX(world, ball);
+            float target;
 
             // The ball is going up: there is nothing to aim at yet, wait where it will come down.
-            if (ball.Direction.Y >= -1e-4f) return ball.Position.X;
-
-            if (!profile.BrickAim) return impactX;
-
-            thinkTimer += 1f / 60f;
-            if (thinkTimer >= profile.ThinkInterval || targetCell < 0 || !world.Grid.IsAlive(targetCell))
+            if (ball.Direction.Y >= -1e-4f)
             {
-                thinkTimer = 0f;
-                targetCell = PickCell(world, ball, impactX);
+                target = ball.Position.X;
+            }
+            else if (!profile.BrickAim)
+            {
+                target = impactX;
+            }
+            else
+            {
+                thinkTimer += dt;
+                if (thinkTimer >= profile.ThinkInterval || targetCell < 0 || !world.Grid.IsAlive(targetCell))
+                {
+                    thinkTimer = 0f;
+                    targetCell = PickCell(world, ball, impactX);
+                }
+
+                target = targetCell < 0 ? impactX : PaddleXForAngle(world, impactX, world.Grid.CellCenter(targetCell));
             }
 
-            if (targetCell < 0) return impactX;
-            return PaddleXForAngle(world, impactX, world.Grid.CellCenter(targetCell));
+            if (AgentSight.TryPickupOverride(world, balls, target, profile.ReactionTime, world.Paddle.X, out float pickupX))
+                return pickupX;
+
+            return target;
         }
 
         /// <summary>

@@ -3,56 +3,67 @@ using UnityEngine;
 namespace AstraBricks
 {
     /// <summary>
-    /// Which level of the campaign is being played right now.
-    /// Kept in memory on purpose: the start level lives in GameConfig, but advancing through the list
-    /// must not rewrite the asset, otherwise a test run changes the project defaults.
-    /// The value is dropped when Play starts (the project runs without a domain reload) and whenever the
-    /// start level in the config changes.
+    /// Which slot of the campaign is being played right now. The slot lives in memory: it is picked on
+    /// the level select screen (or forced by the testing override in the config) and saved to progress
+    /// when it changes. The value is dropped when Play starts (the project runs without a domain reload)
+    /// and whenever the testing override in the config changes.
     /// </summary>
     public static class LevelFlow
     {
-        static int index = -1;
+        static int slot = -1;
+        static bool chosen;
 
-        /// <summary>
-        /// Start settings the cached index was computed from. A changed level number in the config
-        /// rebuilds the flow, so the level picked for testing can be swapped without leaving Play.
-        /// </summary>
-        static int startSignature = int.MinValue;
+        /// <summary>Level number the testing override was applied for, -1 when the override is off.</summary>
+        static int overrideNumber = -1;
 
-        /// <summary>Current level index. First call takes the saved progress, else the start value from the config.</summary>
+        /// <summary>True when a slot was picked on the level select screen or forced by the override.</summary>
+        public static bool HasSlotSelected => chosen && slot >= 0;
+
+        /// <summary>Current campaign slot (0..79).</summary>
         public static int Index(GameConfig cfg)
         {
-            var levels = cfg != null ? cfg.bricks.levels : null;
-            int count = levels != null ? levels.Length : 0;
-
-            // Testing the level list beats the save: the level number picked in the config wins over it.
             bool useNumber = cfg != null && cfg.startLevel.useLevelNumber;
-            int signature = StartSignature(useNumber, cfg);
 
-            if (index < 0 || signature != startSignature)
+            if (useNumber)
             {
-                // A saved campaign continues where it stopped, the config decides only without a save.
-                int start = useNumber
-                    ? cfg.startLevel.levelNumber - 1
-                    : ProgressStore.Exists ? ProgressStore.Level : 0;
+                int number = cfg.startLevel.levelNumber;
 
-                index = count > 0 ? Mathf.Clamp(start, 0, count - 1) : 0;
-                startSignature = signature;
+                // A changed level number in the config rebuilds the flow, so the slot picked for
+                // testing can be swapped without leaving Play.
+                if (!chosen || overrideNumber != number)
+                {
+                    overrideNumber = number;
+                    slot = Mathf.Clamp(number - 1, 0, Campaign.Slots - 1);
+                    chosen = true;
+                }
+
+                return Mathf.Clamp(slot, 0, Campaign.Slots - 1);
             }
 
-            return count > 0 ? Mathf.Clamp(index, 0, count - 1) : index;
+            overrideNumber = -1;
+
+            if (!chosen || slot < 0)
+            {
+                chosen = false;
+                slot = Mathf.Clamp(ProgressStore.Exists ? ProgressStore.Level : 0, 0, Campaign.Slots - 1);
+            }
+
+            return Mathf.Clamp(slot, 0, Campaign.Slots - 1);
         }
 
-        /// <summary>Fingerprint of the start settings: changing either of them drops the cached index.</summary>
-        static int StartSignature(bool useNumber, GameConfig cfg)
+        /// <summary>Picks the slot to play from the level select screen and remembers it on disk.</summary>
+        public static int Select(int selectedSlot)
         {
-            if (!useNumber) return 0;
-            unchecked { return 31 * (cfg.startLevel.levelNumber + 1) + 1; }
+            slot = Mathf.Clamp(selectedSlot, 0, Campaign.Slots - 1);
+            chosen = true;
+
+            ProgressStore.SetLevel(slot);
+            return slot;
         }
 
         /// <summary>
         /// Play mode runs with the domain reload disabled in this project, so statics survive from the
-        /// previous run. Without this reset the cached index hides a freshly picked start level.
+        /// previous run. Without this reset the cached slot hides a freshly picked level.
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ClearOnPlay()
@@ -60,24 +71,28 @@ namespace AstraBricks
             Reset();
         }
 
-        /// <summary>Moves to the next level, wrapping around to the first one.</summary>
-        public static int Next(GameConfig cfg)
+        /// <summary>
+        /// Moves to the next slot of the same block. Returns false when the block is over (the finished
+        /// slot was its 20th): the flow goes back to the level select screen then.
+        /// </summary>
+        public static bool Next(GameConfig cfg)
         {
-            var levels = cfg != null ? cfg.bricks.levels : null;
-            int count = levels != null ? levels.Length : 0;
-
             int current = Index(cfg);
-            index = count > 0 ? (current + 1) % count : 0;
+            if (Campaign.IsBlockEnd(current)) return false;
 
-            ProgressStore.SetLevel(index);
-            return index;
+            slot = Mathf.Clamp(current + 1, 0, Campaign.Slots - 1);
+            chosen = true;
+
+            ProgressStore.SetLevel(slot);
+            return true;
         }
 
-        /// <summary>Back to the start level from the config.</summary>
+        /// <summary>Forgets the picked slot: the next lookup falls back to the saved progress or the override.</summary>
         public static void Reset()
         {
-            index = -1;
-            startSignature = int.MinValue;
+            slot = -1;
+            chosen = false;
+            overrideNumber = -1;
         }
     }
 }

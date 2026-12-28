@@ -1,12 +1,19 @@
 using System;
+using System.Collections.Generic;
 
 namespace AstraBricks.Core
 {
-    /// <summary>One brick touched by the ball during a single step.</summary>
+    /// <summary>One brick touched by the ball (or a blast) during a single step.</summary>
     public struct BrickHit
     {
         public int Index;
         public bool Broke;
+
+        /// <summary>Hits the brick lost: 1 for a regular touch, more for an explosion that only cracked concrete.</summary>
+        public int Damage;
+
+        /// <summary>True when the hit comes from an explosion blast, not from the ball or a bullet.</summary>
+        public bool Blast;
     }
 
     /// <summary>
@@ -28,6 +35,9 @@ namespace AstraBricks.Core
         /// <summary>Neighbours of a blasted brick, rebuilt on every explosion. Eight is the whole ring.</summary>
         readonly int[] blastCandidates = new int[8];
 
+        /// <summary>Scratch list for the hits of an explosive brick chain.</summary>
+        readonly List<BrickHit> explosionHits = new List<BrickHit>(16);
+
         public Vec2 Position;
         public Vec2 Direction = Vec2.Up;
         public bool Lost;
@@ -44,6 +54,9 @@ namespace AstraBricks.Core
         public int BrickHitCount { get; private set; }
 
         public int PaddleHits { get; private set; }
+
+        /// <summary>X where the ball touched the paddle this step: the sticky paddle keeps the ball there.</summary>
+        public float PaddleContactX { get; private set; }
 
         public int WallHits { get; private set; }
 
@@ -72,7 +85,15 @@ namespace AstraBricks.Core
         /// <summary>Puts the ball on the paddle and sends it up within the configured angle spread.</summary>
         public void Launch(SimWorld world)
         {
+            LaunchFrom(world.Paddle.X, world);
+        }
+
+        /// <summary>Launches a ball waiting on the paddle from its own spot on the paddle top.</summary>
+        public void LaunchFrom(float x, SimWorld world)
+        {
             AttachToPaddle(world);
+
+            Position = new Vec2(x, world.Paddle.TopEdgeY + world.Field.BallRadius + Skin);
 
             float spread = world.Field.StartAngleSpread;
             float angle = Rng.Range(-spread, spread);
@@ -87,6 +108,7 @@ namespace AstraBricks.Core
         {
             BrickHitCount = 0;
             PaddleHits = 0;
+            PaddleContactX = 0f;
             WallHits = 0;
             SteelHits = 0;
 
@@ -121,10 +143,14 @@ namespace AstraBricks.Core
                 int bestCell = -1;
 
                 // Side walls.
+                // A negative time means the ball already sits outside the wall limit: this happens when the
+                // radius grows while the ball is in the strip the smaller radius allowed (the Small ball buff
+                // ends). It bounces right here instead of flying out of the field for good.
                 if (Direction.X > 1e-6f)
                 {
                     float t = (limRight - Position.X) / Direction.X;
-                    if (t >= 0f && t < bestT)
+                    if (t < 0f) t = 0f;
+                    if (t < bestT)
                     {
                         bestT = t;
                         bestKind = 1;
@@ -134,7 +160,8 @@ namespace AstraBricks.Core
                 else if (Direction.X < -1e-6f)
                 {
                     float t = (limLeft - Position.X) / Direction.X;
-                    if (t >= 0f && t < bestT)
+                    if (t < 0f) t = 0f;
+                    if (t < bestT)
                     {
                         bestT = t;
                         bestKind = 1;
@@ -146,7 +173,8 @@ namespace AstraBricks.Core
                 if (Direction.Y > 1e-6f)
                 {
                     float t = (limTop - Position.Y) / Direction.Y;
-                    if (t >= 0f && t < bestT)
+                    if (t < 0f) t = 0f;
+                    if (t < bestT)
                     {
                         bestT = t;
                         bestKind = 1;
@@ -210,8 +238,15 @@ namespace AstraBricks.Core
 
                     case 2:
                     {
+                        // Any paddle contact counts as a top hit: the bounce angle comes from the contact
+                        // point and the ball goes back on top of the paddle.
+                        // A wall-style bounce off the side is not used: the paddle follows the finger with
+                        // no speed of its own (it jumps up to maxCatchUpSpeed per frame while the ball keeps
+                        // its BallSpeed), so a ball kicked sideways cannot outrun the paddle - it gets hit
+                        // again every frame and the contact turns into a burst of bounces.
                         PaddleHits++;
                         float contactX = Position.X - radius * bestNormal.X;
+                        PaddleContactX = contactX;
                         Direction = paddle.BounceDirection(contactX, field, Rng);
                         Position = new Vec2(Position.X, paddle.TopEdgeY + radius + Skin);
                         break;
@@ -244,6 +279,7 @@ namespace AstraBricks.Core
 
                         bool broke = Comet ? grid.KillCell(bestCell) : grid.HitCell(bestCell);
                         AddBrickHit(bestCell, broke);
+                        if (broke && grid.IsExplosive(bestCell)) Detonate(grid, bestCell);
 
                         if (!Comet)
                         {
@@ -266,6 +302,7 @@ namespace AstraBricks.Core
         void ExplodeAt(LevelGrid grid, int cell, int extraBlocks)
         {
             KillBrick(grid, cell);
+            if (grid.IsExplosive(cell)) Detonate(grid, cell);
 
             if (extraBlocks <= 0) return;
 
@@ -293,12 +330,18 @@ namespace AstraBricks.Core
                 }
             }
 
-            for (int i = 0; i < extraBlocks && candidates > 0; i++)
+            for (int picked = 0; picked < extraBlocks && candidates > 0; )
             {
                 int pick = Rng.Range(0, candidates);
                 int index = blastCandidates[pick];
                 blastCandidates[pick] = blastCandidates[--candidates];
+
+                // A chain from an earlier pick may have taken the cell already.
+                if (!grid.IsAlive(index)) continue;
+
                 KillBrick(grid, index);
+                if (grid.IsExplosive(index)) Detonate(grid, index);
+                picked++;
             }
         }
 
@@ -309,17 +352,32 @@ namespace AstraBricks.Core
             AddBrickHit(index, true);
         }
 
+        /// <summary>Explosive brick went off: resolve the ring blast and report the extra hits.</summary>
+        void Detonate(LevelGrid grid, int origin)
+        {
+            explosionHits.Clear();
+            BrickExplosion.Resolve(grid, origin, explosionHits);
+
+            for (int i = 0; i < explosionHits.Count; i++)
+            {
+                var hit = explosionHits[i];
+                AddBrickHit(hit.Index, hit.Broke, hit.Damage, hit.Blast);
+            }
+        }
+
         /// <summary>
         /// Records a brick hit of this step. The buffer grows when it runs full: a fireball blast adds
         /// a whole ring of hits at once, and dropping the extra hits would leave bricks standing over
         /// dead cells.
         /// </summary>
-        void AddBrickHit(int index, bool broke)
+        void AddBrickHit(int index, bool broke, int damage = 1, bool blast = false)
         {
             if (BrickHitCount >= brickHits.Length) Array.Resize(ref brickHits, brickHits.Length * 2);
 
             brickHits[BrickHitCount].Index = index;
             brickHits[BrickHitCount].Broke = broke;
+            brickHits[BrickHitCount].Damage = damage > 0 ? damage : 1;
+            brickHits[BrickHitCount].Blast = blast;
             BrickHitCount++;
         }
 

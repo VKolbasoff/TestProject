@@ -1,0 +1,8 @@
+; Pool 1, level 9: Opening rows. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 145: three stars for finishing inside this many seconds.
+; difficulty 1
+5555555555
+4444444444
+3333333333
+.22222222.

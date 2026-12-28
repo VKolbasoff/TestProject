@@ -1,0 +1,19 @@
+; Pool 1, level 15: Gate. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 164: three stars for finishing inside this many seconds.
+; difficulty 1
+yyyyyyyyyy
+y11111111y
+y1IIIIII1y
+y11111111y
+y1IIIIII1y
+y11111111y
+y1IIIIII1y
+y11111111y
+y1IIIIII1y
+y11111111y
+y1IIIIII1y
+y11111111y
+y1IIIIII1y
+y11111111y
+yyyyyyyyyy

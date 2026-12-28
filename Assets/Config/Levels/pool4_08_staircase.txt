@@ -1,0 +1,19 @@
+; Pool 4, level 8: staircase.
+; par 259: three stars for finishing inside this many seconds.
+; difficulty 4
+; explosive 'X': a pair in the lower stripe band and a chain pair in the next one
+....111111
+....111111
+...2222222
+...2222222
+..33333333
+..33333333
+.444444444
+.444444444
+55X5555X55
+5555555555
+1111111111
+2222222222
+3333XX3333
+4444444444
+5555555555

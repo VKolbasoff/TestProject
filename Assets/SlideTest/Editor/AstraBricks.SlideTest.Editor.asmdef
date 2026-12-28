@@ -1,0 +1,20 @@
+{
+    "name": "AstraBricks.SlideTest.Editor",
+    "rootNamespace": "AstraBricks.SlideTest.EditorTools",
+    "references": [
+        "AstraBricks.SlideTest",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

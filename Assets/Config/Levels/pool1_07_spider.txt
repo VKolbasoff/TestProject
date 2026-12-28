@@ -1,0 +1,18 @@
+; Pool 1, level 7: spider.
+; par 247: three stars for finishing inside this many seconds.
+; difficulty 5
+...yyyy...
+..y....y..
+.y.1111.y.
+y..1HH1..y
+y.11HH11.y
+y..1HH1..y
+.y.1111.y.
+..y....y..
+...yyyy...
+1111111111
+5555555555
+4444444444
+3333333333
+2222222222
+1111111111

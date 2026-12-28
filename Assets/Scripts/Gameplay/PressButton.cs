@@ -53,7 +53,13 @@ namespace AstraBricks
                 bool click = held && inside;
                 SetHeld(false);
 
-                if (click) Clicked?.Invoke();
+                if (click)
+                {
+                    var sound = SoundPlayer.Current;
+                    if (sound != null) sound.PlayButtonClick();
+
+                    Clicked?.Invoke();
+                }
             }
         }
 

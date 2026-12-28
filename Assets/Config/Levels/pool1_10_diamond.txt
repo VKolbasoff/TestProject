@@ -1,0 +1,19 @@
+; Pool 1, level 10: diamond.
+; par 274: three stars for finishing inside this many seconds.
+; difficulty 5
+....yy....
+...yyyy...
+..yyrryy..
+.yyrppryy.
+yyrpbbpryy
+yrpbggbpry
+rpbgyygbpr
+pbgyrrygbp
+pbgyrrygbp
+rpbgyygbpr
+yrpbggbpry
+yyrpbbpryy
+.yyrppryy.
+..yyrryy..
+...yyyy...
+....yy....

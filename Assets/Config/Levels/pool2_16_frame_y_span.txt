@@ -1,0 +1,15 @@
+; Pool 2, level 16: frame_y_span.
+; par 355: three stars for finishing inside this many seconds.
+; difficulty 5
+yyyyyyyyyy
+y34512345y
+y45123451y
+y51234512y
+y12345123y
+y23451234y
+y34512345y
+y45123451y
+y51234512y
+y12345123y
+yyyyyyyyyy
+1111111111

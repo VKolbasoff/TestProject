@@ -34,6 +34,9 @@ namespace AstraBricks
         [Tooltip("Strip that marks the row counting right now.")]
         public ReportBarStyle bar = new ReportBarStyle();
 
+        [Tooltip("Buttons under the stars: shown first, Start in the middle, Home and Restart on the sides.")]
+        public ReportButtonsStyle buttons = new ReportButtonsStyle();
+
         [Tooltip("Leaving the report.")]
         public ReportLeaveStyle leave = new ReportLeaveStyle();
     }
@@ -158,15 +161,35 @@ namespace AstraBricks
         public float fadeTime = 0.25f;
     }
 
+    /// <summary>Buttons under the stars: shown first, Start in the middle, Home and Restart on the sides.</summary>
+    [Serializable]
+    public class ReportButtonsStyle
+    {
+        [Header("Buttons under the stars")]
+        [Tooltip("Time the buttons take to fade in before the rows start, seconds.")]
+        public float fadeTime = 0.2f;
+
+        [Tooltip("Distance the buttons rise from below their authored place while they fade in, canvas units. 0 = no rise.")]
+        public float riseDistance = 40f;
+
+        [Tooltip("Time of the rise, seconds. 0 = the buttons only fade in.")]
+        public float riseTime = 0.18f;
+    }
+
     /// <summary>Ending of the report.</summary>
     [Serializable]
     public class ReportLeaveStyle
     {
         [Header("Leave the report")]
-        [Tooltip("Hold the report until the player taps anywhere; then the level moves on. Off = the report closes by itself.")]
+        [Tooltip("Hold the report until the player presses a button under the stars; a press while the show is still playing ends it at once. Off = the report closes by itself.")]
         public bool waitForTap = true;
 
-        [Tooltip("Breath after the tap before the report closes, seconds.")]
+        [Tooltip("Breath after the press before the report closes, seconds.")]
         public float tapReleaseDelay = 0.25f;
+
+        [Header("Impatient tap")]
+        [Tooltip("Speed multiplier of the whole show after a tap on the dark plate while the report is still playing: rows count, stars drop and their sounds follow faster, but the show does not jump to the end. 1 = off.")]
+        [Range(1f, 10f)]
+        public float impatientSpeed = 4f;
     }
 }

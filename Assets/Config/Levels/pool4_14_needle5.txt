@@ -1,0 +1,12 @@
+; Pool 4, level 14: needle5.
+; par 317: three stars for finishing inside this many seconds.
+; difficulty 3
+5555555555
+4444444444
+4444444444
+3333..3333
+3333333333
+3333333333
+2222222222
+1111111111
+1.1.1.1.1.

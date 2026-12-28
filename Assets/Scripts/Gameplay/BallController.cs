@@ -20,6 +20,12 @@ namespace AstraBricks
             public BallSim Sim;
             public Transform Visual;
             public BallVisual View;
+
+            /// <summary>Waiting on the paddle (level start or sticky paddle): not simulated until launched.</summary>
+            public bool Stuck;
+
+            /// <summary>X offset from the paddle centre while stuck: the spot where the ball touched the paddle.</summary>
+            public float StuckOffset;
         }
 
         [Tooltip("Game parameters asset. When empty, default values are used.")]
@@ -39,10 +45,13 @@ namespace AstraBricks
 
         readonly List<BallUnit> units = new List<BallUnit>();
 
+        /// <summary>Scratch list for the hits of an explosive brick chain (bullet blasts).</summary>
+        readonly List<BrickHit> blastHits = new List<BrickHit>(16);
+        readonly List<int> fallCandidates = new List<int>();
+
         /// <summary>Visual of the first ball: the child view that lives on this object.</summary>
         BallVisual mainView;
 
-        bool attached = true;
         float idleTimer;
         float lastVisualDiameter = -1f;
 
@@ -59,6 +68,9 @@ namespace AstraBricks
         /// looking at the field before the tap is not counted against the par.
         /// </summary>
         bool levelTimerRunning;
+
+        /// <summary>The sound of running out of time was already played: re-armed while there is time left again.</summary>
+        bool timeRanOut;
         int ballLosses;
         int lastStars;
         float resultTimer;
@@ -71,8 +83,17 @@ namespace AstraBricks
 
         float lastBrickTimer;
 
+        /// <summary>Fireball explosions counted since the last falling block.</summary>
+        int explosionDropCounter;
+
+        /// <summary>Explosions needed for the next falling block, rolled from the config. 0 = not rolled yet.</summary>
+        int nextExplosionDrop;
+
         /// <summary>The level is over: ball and paddle are gone, the finish sequence is running.</summary>
         bool levelCleared;
+
+        /// <summary>Stable bricks still standing when the level was won: counted before the win clears the wall.</summary>
+        int stableAtFinish;
 
         /// <summary>The finish was a win, not a lost level.</summary>
         bool finishedWon;
@@ -124,9 +145,70 @@ namespace AstraBricks
             }
         }
 
-        public bool Attached => attached;
+        public bool Attached => HasStuckBalls;
+
+        /// <summary>True while at least one ball waits on the paddle (level start or sticky paddle).</summary>
+        bool HasStuckBalls
+        {
+            get
+            {
+                for (int i = 0; i < units.Count; i++)
+                    if (units[i].Stuck) return true;
+                return false;
+            }
+        }
 
         public float Radius => Cfg.ball.radius;
+
+        /// <summary>
+        /// A falling block reached the paddle: it spends a life exactly like a lost ball,
+        /// plays the same loss feedback and puts a fresh ball on the paddle.
+        /// </summary>
+        public void PaddleStruckByFallingBlock()
+        {
+            if (levelCleared) return;
+
+            // Losing a life this way also costs the no-ball-loss star.
+            ballLosses++;
+            LoseLife();
+        }
+
+        /// <summary>
+        /// Every life loss in the game goes through here: a lost ball, a falling block on the paddle and
+        /// the Lose life pickup. A life is spent; while there is one left a fresh ball waits on the paddle,
+        /// with the last one gone the level is lost at once.
+        /// </summary>
+        public void LoseLife()
+        {
+            if (levelCleared) return;
+
+            var lives = LifeTracker.Current;
+            if (lives == null || lives.Spend())
+            {
+                var sound = SoundPlayer.Current;
+                if (sound != null) sound.PlayLifeLost();
+
+                var effect = ScreenEffect.Current;
+                if (effect != null) effect.PlayLifeLost();
+
+                // A new ball only: the level clock, the loss counter and the stars keep their values.
+                RespawnBall();
+                return;
+            }
+
+            LoseLastLife();
+        }
+
+        /// <summary>The last life is gone: the defeat feedback plays and the finish sequence takes from here.</summary>
+        public void LoseLastLife()
+        {
+            if (levelCleared) return;
+
+            var defeat = ScreenEffect.Current;
+            if (defeat != null) defeat.PlayDefeat();
+
+            StartFinish(false);
+        }
 
         /// <summary>Balls in play, including the one sitting on the paddle.</summary>
         public int BallCount => units.Count;
@@ -197,7 +279,7 @@ namespace AstraBricks
             var grid = world.Grid;
             if (index < 0 || index >= grid.CellCount || !grid.IsAlive(index)) return;
 
-            grid.SetCell(index, Mathf.Max(1, type.hits), type.stable, type.cometProof);
+            grid.SetCell(index, Mathf.Max(1, type.hits), type.stable, type.cometProof, type.explosive, type.steadyOnHit);
         }
 
         /// <summary>
@@ -224,9 +306,31 @@ namespace AstraBricks
             var brick = field != null ? field.BrickAt(cell) : null;
             if (brick != null)
             {
+                if (brick.Explosive) SpawnBrickExplosion(brick.transform.position);
+                if (brick.Concrete) SpawnConcreteHit(brick.transform.position);
+
                 // The brick's own hit counter follows the grid hit for hit, so its damage stage matches.
                 if (broke) brick.Blast(true);
                 else if (applied > 0) brick.Hit(applied);
+            }
+
+            // An explosive brick takes its neighbours with it, chained through other explosive bricks.
+            if (broke && grid.IsExplosive(cell))
+            {
+                blastHits.Clear();
+                BrickExplosion.Resolve(grid, cell, blastHits);
+
+                for (int i = 0; i < blastHits.Count; i++)
+                {
+                    BrickHit hit = blastHits[i];
+                    var other = field != null ? field.BrickAt(hit.Index) : null;
+                    if (other == null) continue;
+
+                    if (other.Explosive) SpawnBrickExplosion(other.transform.position);
+                    if (other.Concrete) SpawnConcreteHit(other.transform.position);
+                    if (hit.Broke) other.Blast();
+                    else other.Hit(hit.Damage > 0 ? hit.Damage : 1);
+                }
             }
 
             if (broke) CheckLevelState(0f);
@@ -298,14 +402,18 @@ namespace AstraBricks
             SyncPaddle();
 
             // The level is over: the finish sequence runs the show, the field does not move.
-            // Checked before the attached branch: a finish must never leave a ball waiting on the paddle.
+            // Checked before the stuck branch: a finish must never leave a ball waiting on the paddle.
             if (levelCleared)
             {
                 StepFinish(Time.deltaTime);
                 return;
             }
 
-            if (attached)
+            CheckTimeRanOut();
+
+            // The stuck balls ride the paddle; a click or the auto start timer sends them up.
+            // Flying balls keep moving while others wait (sticky paddle with multiball).
+            if (HasStuckBalls)
             {
                 FollowPaddle();
                 idleTimer += Time.deltaTime;
@@ -313,9 +421,9 @@ namespace AstraBricks
                 {
                     Launch();
                 }
-                return;
             }
 
+            // Stuck balls are skipped inside Move, so flying ones keep going while others wait.
             Move(Time.deltaTime);
             CheckLevelState(Time.deltaTime);
         }
@@ -341,7 +449,7 @@ namespace AstraBricks
                 return;
             }
 
-            if (world.Grid.BreakableAlive > 1 || attached)
+            if (world.Grid.BreakableAlive > 1 || HasStuckBalls)
             {
                 lastBrickTimer = 0f;
                 return;
@@ -388,7 +496,6 @@ namespace AstraBricks
 
             // The finish owns the field now: a ball still waiting on the paddle (sticky, or a bullet
             // finishing the wall) must not hold the finish sequence back.
-            attached = false;
 
             // The run time is frozen here, before anything on screen reads it.
             levelTimeAtFinish = levelTimerRunning ? Mathf.Max(0f, Time.time - levelStartTime) : 0f;
@@ -407,8 +514,17 @@ namespace AstraBricks
 
             HideBallAndPaddle();
 
+            // Falling blocks belong to the running level only: the finish takes them off the field.
+            FallingBlock.DestroyAll();
+
             // A cleared level leaves no wall behind the briefing: what the win did not break goes too.
-            if (won) ClearBricks();
+            // The stable bricks are counted first: the wall is about to be gone and the report still
+            // states how many of them were left.
+            if (won)
+            {
+                if (world != null) stableAtFinish = Mathf.Max(0, world.Grid.AliveCount - world.Grid.BreakableAlive);
+                ClearBricks();
+            }
         }
 
         /// <summary>
@@ -484,8 +600,14 @@ namespace AstraBricks
             // only after it has finished.
             if (!briefingDone)
             {
-                // A report that waits for the test button holds the level as long as it needs.
-                if (report != null && report.WaitsForPress) return;
+                // A report that is still showing its rows or waits for the test button holds the level as
+                // long as it needs: that is normal play, never a timeout. The safety clock runs only when
+                // the report exists and answers neither.
+                if (report != null && (report.IsPlaying || report.WaitsForPress))
+                {
+                    briefingPlayTime = 0f;
+                    return;
+                }
 
                 briefingPlayTime += dt;
                 if (briefingPlayTime < MaxBriefingPlayTime) return;
@@ -537,7 +659,7 @@ namespace AstraBricks
                 Time = levelTimeAtFinish,
                 BallLosses = ballLosses,
                 BreakableLeft = grid != null ? grid.BreakableAlive : 0,
-                StableLeft = grid != null ? grid.AliveCount - grid.BreakableAlive : 0,
+                StableLeft = finishedWon ? stableAtFinish : (grid != null ? grid.AliveCount - grid.BreakableAlive : 0),
                 Lives = lives != null ? lives.Lives : 0,
                 Score = field != null && field.score != null ? field.score.levelScore : 0
             };
@@ -552,7 +674,38 @@ namespace AstraBricks
                 ? LevelRating.Stars(result, ParTime, Cfg.rating.starForNoBallLoss)
                 : 0;
 
+            // The score of the finished level is booked right here, at the moment the level ends: the report
+            // below only shows the numbers. A report cut short (app closed mid-show, no report in the scene)
+            // can no longer lose the run, and the all-time row reads the saved total.
+            int total = Mathf.Max(0, result.Score) + FinishBonus(result);
+
+            if (Application.isPlaying)
+            {
+                ProgressStore.AddScore(total);
+
+                // A won level marks the slot as passed for the level select screen and keeps the best star
+                // rating; the best finished-level score goes to the statistics screen for a won level only.
+                if (finishedWon)
+                {
+                    ProgressStore.MarkPassed(LevelFlow.Index(Cfg), lastStars);
+                    ProgressStore.RecordBestScore(LevelFlow.Index(Cfg), total);
+                }
+            }
+
             LevelCompleted?.Invoke(lastStars, result);
+        }
+
+        /// <summary>
+        /// Bonus of the finish: time left on the clock plus lives left. Counted from the grown time limit,
+        /// the same way the report rows count it.
+        /// </summary>
+        int FinishBonus(LevelResult result)
+        {
+            float limit = LevelTimeLimit;
+            float secondsLeft = Mathf.Clamp(limit - Mathf.Max(0f, result.Time), 0f, limit);
+
+            return LevelRating.TimeBonus(secondsLeft, Cfg.rating.pointsPerSecondLeft)
+                 + LevelRating.LifeBonus(result.Lives, Cfg.rating.pointsPerLife);
         }
 
         /// <summary>Next level of the campaign, or the same one when the list is empty.</summary>
@@ -567,8 +720,9 @@ namespace AstraBricks
                 return;
             }
 
-            LevelFlow.Next(cfg);
-            ReloadScene();
+            // The last level of a block goes back to the block select; the rest load the next slot.
+            if (LevelFlow.Next(cfg)) ReloadScene();
+            else UnityEngine.SceneManagement.SceneManager.LoadScene(Campaign.LevelSelectScene);
         }
 
         void ReloadScene()
@@ -625,10 +779,10 @@ namespace AstraBricks
         bool LaunchRequested()
         {
             var mouse = Mouse.current;
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame) return true;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !BlockedByUi(mouse.position.ReadValue())) return true;
 
             var touch = Touchscreen.current;
-            if (touch != null && touch.primaryTouch.press.wasPressedThisFrame) return true;
+            if (touch != null && touch.primaryTouch.press.wasPressedThisFrame && !BlockedByUi(touch.primaryTouch.position.ReadValue())) return true;
 
             var kb = Keyboard.current;
             if (kb != null && kb.spaceKey.wasPressedThisFrame) return true;
@@ -636,29 +790,61 @@ namespace AstraBricks
             return false;
         }
 
+        /// <summary>True when a tap at the screen point belongs to the settings screen: the screen is open,
+        /// or the tap lands on the settings gear. Such a tap must not launch the ball.</summary>
+        static bool BlockedByUi(Vector2 screen)
+        {
+            var settings = SettingsHud.Active;
+            return settings != null && settings.BlocksPointer(screen);
+        }
+
         void FollowPaddle()
         {
             if (paddle == null || units.Count == 0) return;
 
+            float paddleX = paddle.transform.position.x;
+            float radius = Cfg.ball.radius * SizeMultiplier;
+
             for (int i = 0; i < units.Count; i++)
             {
                 var unit = units[i];
-                unit.Sim.Position = new Vec2(paddle.transform.position.x, paddle.TopEdgeY + Cfg.ball.radius + 0.01f);
+                if (!unit.Stuck) continue;
+
+                unit.Sim.Position = new Vec2(paddleX + unit.StuckOffset, paddle.TopEdgeY + radius + 0.01f);
                 unit.Sim.Direction = Vec2.Up;
                 if (unit.Visual != null)
                     unit.Visual.position = new Vector3(unit.Sim.Position.X, unit.Sim.Position.Y, unit.Visual.position.z);
             }
         }
 
+        /// <summary>Sticks a ball to the paddle where it touched: the offset from the paddle centre rides along.</summary>
+        void StickUnit(BallUnit unit, float contactX)
+        {
+            float paddleX = paddle != null ? paddle.transform.position.x : 0f;
+            float halfWidth = paddle != null && paddle.HalfWidth > 0.001f ? paddle.HalfWidth : Cfg.paddle.width * 0.5f;
+
+            unit.Stuck = true;
+            unit.StuckOffset = Mathf.Clamp(contactX - paddleX, -halfWidth, halfWidth);
+        }
+
         void Launch()
         {
             if (levelCleared || world == null || units.Count == 0) return;
 
-            attached = false;
             idleTimer = 0f;
             StartLevelClock();
 
-            for (int i = 0; i < units.Count; i++) units[i].Sim.Launch(world);
+            float paddleX = paddle != null ? paddle.transform.position.x : 0f;
+
+            for (int i = 0; i < units.Count; i++)
+            {
+                var unit = units[i];
+                if (!unit.Stuck) continue;
+
+                unit.Stuck = false;
+                unit.Sim.LaunchFrom(paddleX + unit.StuckOffset, world);
+            }
+
             ApplyPositions();
         }
 
@@ -669,6 +855,30 @@ namespace AstraBricks
 
             levelTimerRunning = true;
             levelStartTime = Time.time;
+            timeRanOut = false;
+        }
+
+        /// <summary>
+        /// Plays the time-off sound the moment the level clock reaches zero. Running out does not end the
+        /// level, so the sound plays once; extra time or a fresh level arms it again.
+        /// </summary>
+        void CheckTimeRanOut()
+        {
+            if (!levelTimerRunning) return;
+
+            float left = LevelTimeLimit - LevelTimeElapsed;
+
+            if (left > 0f)
+            {
+                timeRanOut = false;
+                return;
+            }
+
+            if (timeRanOut) return;
+            timeRanOut = true;
+
+            var sound = SoundPlayer.Current;
+            if (sound != null) sound.PlayTimeOff();
         }
 
         void Move(float dt)
@@ -678,18 +888,27 @@ namespace AstraBricks
             bool paddleHit = false;
             bool wallHit = false;
             bool steelHit = false;
-            bool lostAny = false;
+            bool stuckAny = false;
             int lostCount = 0;
             bool comet = Comet;
             bool fireball = Fireball;
             bool explosionSpawned = false;
+            var shake = Cfg.camera;
 
             for (int i = units.Count - 1; i >= 0; i--)
             {
+                // A step must never keep working on the field once the finish sequence took it over.
+                if (levelCleared) return;
+
                 var unit = units[i];
+                if (unit.Stuck) continue;
+
                 unit.Sim.Comet = comet;
                 unit.Sim.Fireball = fireball;
                 unit.Sim.Step(world, dt);
+
+                // Falling blocks are outside the grid: the ball kills any block it touches on its own.
+                FallingBlock.HitByBall(unit.Sim.Position, world.Field.BallRadius);
 
                 // The grid is already updated inside the step; the bricks only need their own hit reaction.
                 for (int h = 0; h < unit.Sim.BrickHitCount; h++)
@@ -707,23 +926,43 @@ namespace AstraBricks
 
                     if (brick == null) continue;
 
+                    // An explosive brick goes off: its own blast effect and sound at its place.
+                    if (brick.Explosive) SpawnBrickExplosion(brick.transform.position);
+                    if (brick.Concrete) SpawnConcreteHit(brick.transform.position);
+
                     // The grid already decided the outcome, so the picture has to follow it.
                     // A comet ball removes a four-hit brick in a single touch: counting that
                     // as one hit would leave the brick standing over a dead cell, and every later
                     // ball would fly through it without touching anything.
                     if (fireball) brick.Blast();
-                    else if (hit.Broke) brick.Blast(true);   // killing hit: break at once, but with its hit sound
-                    else brick.Hit();
+                    else if (hit.Broke)
+                    {
+                        // A brick killed by a blast stays quiet: the explosion itself is the sound.
+                        brick.Blast(!hit.Blast);
+
+                        // The comet ball ploughs through bricks: each one it breaks kicks the camera.
+                        if (comet && !hit.Blast) ShakeCamera(shake.cometShakeAmount, shake.cometShakeDuration, shake.cometShakeFrequency);
+                    }
+                    else brick.Hit(hit.Damage > 0 ? hit.Damage : 1);
                 }
 
-                if (unit.Sim.PaddleHits > 0) paddleHit = true;
+                if (unit.Sim.PaddleHits > 0)
+                {
+                    paddleHit = true;
+
+                    // Sticky paddle: the ball stays right where it touched, every ball on its own spot.
+                    if (Sticky)
+                    {
+                        StickUnit(unit, unit.Sim.PaddleContactX);
+                        stuckAny = true;
+                    }
+                }
                 if (unit.Sim.WallHits > 0) wallHit = true;
                 if (unit.Sim.SteelHits > 0) steelHit = true;
 
                 if (unit.Sim.Lost)
                 {
                     RemoveUnit(unit);
-                    lostAny = true;
                     lostCount++;
                     continue;
                 }
@@ -734,9 +973,13 @@ namespace AstraBricks
 
             // Ball losses are booked first: nothing below may return before this, otherwise a ball that
             // fell in the same step as another one stuck to the paddle would never be counted.
-            if (lostAny) BallLost?.Invoke();
+            // One event per lost ball: a listener (telemetry) counts attempts by it.
+            for (int i = 0; i < lostCount; i++) BallLost?.Invoke();
 
             ballLosses += lostCount;
+
+            // The finish sequence may have cleared the field inside the loop: nothing more to do then.
+            if (levelCleared) return;
 
             // Every ball is gone: a new one goes on the paddle, or the level is lost with the last life.
             if (units.Count == 0)
@@ -753,15 +996,12 @@ namespace AstraBricks
                 if (paddle != null) paddle.Kick();
 
                 PaddleBounced?.Invoke();
+            }
 
-                // Sticky paddle: the balls wait on the paddle until the player launches again.
-                if (Sticky)
-                {
-                    attached = true;
-                    idleTimer = 0f;
-                    FollowPaddle();
-                    return;
-                }
+            if (stuckAny)
+            {
+                idleTimer = 0f;
+                FollowPaddle();
             }
 
             if (steelHit)
@@ -779,17 +1019,7 @@ namespace AstraBricks
         /// </summary>
         void HandleAllBallsLost()
         {
-            var lives = LifeTracker.Current;
-
-            if (lives == null || lives.Spend())
-            {
-                // A new ball only: the level clock, the loss counter and the stars keep their values.
-                RespawnBall();
-                return;
-            }
-
-            // The last life is gone: the level is lost, the finish sequence takes it from here.
-            StartFinish(false);
+            LoseLife();
         }
 
         void RestartLevel()
@@ -807,10 +1037,129 @@ namespace AstraBricks
             var sound = SoundPlayer.Current;
             if (sound != null) sound.PlayExplosion();
 
+            var shake = Cfg.camera;
+            ShakeCamera(shake.fireballShakeAmount, shake.fireballShakeDuration, shake.fireballShakeFrequency);
+
+            CountExplosionForFallingBlock();
+
             if (explosionPrefab == null) return;
 
             var effect = Instantiate(explosionPrefab, position, Quaternion.identity);
             effect.Play();
+        }
+
+        /// <summary>
+        /// Explosive brick blast: the brick explosion effect (its own prefab copy, so the fireball look can be
+        /// changed separately), the blast sound and the same camera kick as the fireball. One call per brick.
+        /// </summary>
+        void SpawnBrickExplosion(Vector3 position)
+        {
+            var sound = SoundPlayer.Current;
+            if (sound != null) sound.PlayExplosion();
+
+            var shake = Cfg.camera;
+            ShakeCamera(shake.fireballShakeAmount, shake.fireballShakeDuration, shake.fireballShakeFrequency);
+
+            var prefab = Cfg.brickExplosion.explosionPrefab;
+            if (prefab == null) return;
+
+            var effect = Instantiate(prefab, position, Quaternion.identity);
+            effect.Play();
+        }
+
+        /// <summary>Dust puff where a concrete brick just took a hit: the brick looks immovable, dust sells the touch.</summary>
+        void SpawnConcreteHit(Vector3 position)
+        {
+            var prefab = Cfg.concreteHit != null ? Cfg.concreteHit.hitPrefab : null;
+            if (prefab == null) return;
+
+            var effect = Instantiate(prefab, position, Quaternion.identity);
+            effect.Play();
+        }
+
+        /// <summary>
+        /// Counts a fireball explosion towards the falling block: after a random number of explosions
+        /// (explosionsMin..explosionsMax) one brick shakes and drops. The threshold is rolled again after
+        /// every drop and on level start.
+        /// </summary>
+        void CountExplosionForFallingBlock()
+        {
+            var settings = Cfg.fallingBlocks;
+            if (settings == null || !settings.enabled) return;
+
+            int min = Mathf.Max(1, Mathf.Min(settings.explosionsMin, settings.explosionsMax));
+            int max = Mathf.Max(min, settings.explosionsMax);
+
+            if (nextExplosionDrop <= 0) nextExplosionDrop = UnityEngine.Random.Range(min, max + 1);
+
+            explosionDropCounter++;
+            if (explosionDropCounter < nextExplosionDrop) return;
+
+            explosionDropCounter = 0;
+            nextExplosionDrop = UnityEngine.Random.Range(min, max + 1);
+
+            DropRandomFallingBlock();
+        }
+
+        /// <summary>
+        /// Picks a random brick that can fall and starts its fall. Stable and concrete bricks are never picked.
+        /// A hidden invisible brick does not fall: it reveals instead and may fall another time.
+        /// A dropped brick awards its points at once, even if it later reaches the paddle.
+        /// </summary>
+        void DropRandomFallingBlock()
+        {
+            if (field == null || world == null) return;
+
+            var grid = world.Grid;
+            var candidates = fallCandidates;
+            candidates.Clear();
+
+            for (int i = 0; i < grid.CellCount; i++)
+            {
+                if (!grid.IsAlive(i)) continue;
+
+                var brick = field.BrickAt(i);
+                if (brick == null || !brick.CanFall) continue;
+
+                candidates.Add(i);
+            }
+
+            if (candidates.Count == 0) return;
+
+            int index = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+            var chosen = field.BrickAt(index);
+            if (chosen == null) return;
+
+            if (chosen.IsHidden)
+            {
+                var reveal = SoundPlayer.Current;
+                if (reveal != null) reveal.PlayInvisibleReveal();
+                chosen.Reveal();
+                return;
+            }
+
+            // A brick with no picture cannot fall as a block: the cell stays as it is.
+            if (chosen.CurrentSprite == null) return;
+
+            int points = chosen.Points;
+            var block = FallingBlock.Spawn(Cfg, field, this, chosen);
+
+            grid.KillCell(index);
+            field.NotifyDetached(index, chosen);
+            chosen.Vanish();
+
+            // Points for the dropped brick are awarded right away: they stay even if the block kills the paddle.
+            if (block != null && field.score != null) field.score.Add(points);
+
+            // The finish is not started here: this method runs inside Move's ball loop, and starting the
+            // finish (units.Clear) mid-loop would break the iteration. Update checks the level right after Move.
+        }
+
+        /// <summary>Camera jolt with the numbers from the camera section of the config.</summary>
+        void ShakeCamera(float amount, float duration, float frequency)
+        {
+            var camera = PlayfieldCamera.Current;
+            if (camera != null) camera.Shake(amount, duration, frequency);
         }
 
         void ApplyPositions()
@@ -851,13 +1200,15 @@ namespace AstraBricks
 
             if (baseDirection.SqrMagnitude < 1e-6f) baseDirection = Vec2.Up;
 
-            bool wasAttached = attached;
-            if (wasAttached)
+            if (HasStuckBalls)
             {
-                attached = false;
-                idleTimer = 0f;
-                StartLevelClock();
-                if (units.Count > 0) units[0].Sim.Launch(world);
+                // Release the balls waiting on the paddle first: the extras fan out around the first one.
+                Launch();
+                if (units.Count > 0)
+                {
+                    origin = units[0].Sim.Position;
+                    baseDirection = units[0].Sim.Direction;
+                }
             }
 
             const float spread = 25f;
@@ -994,10 +1345,11 @@ namespace AstraBricks
             {
                 Sim = sim,
                 Visual = view != null ? view.transform : transform,
-                View = view
+                View = view,
+                Stuck = true,
+                StuckOffset = 0f
             });
 
-            attached = true;
             idleTimer = 0f;
 
             // The paddle was hidden by the finish sequence; a fresh level needs it back.
@@ -1025,6 +1377,10 @@ namespace AstraBricks
             ballLosses = 0;
             lastStars = 0;
             resultTimer = 0f;
+            explosionDropCounter = 0;
+            nextExplosionDrop = 0;
+            stableAtFinish = 0;
+            FallingBlock.DestroyAll();
         }
 
         LevelGrid BuildGrid(in FieldParams parameters)
@@ -1036,19 +1392,23 @@ namespace AstraBricks
             var hits = new int[count];
             var stable = new bool[count];
             var cometProof = new bool[count];
+            var explosive = new bool[count];
+            var concrete = new bool[count];
 
             for (int i = 0; i < count; i++)
             {
                 hits[i] = field.CellHits(i);
                 stable[i] = field.CellStable(i);
                 cometProof[i] = field.CellCometProof(i);
+                explosive[i] = field.CellExplosive(i);
+                concrete[i] = field.CellConcrete(i);
             }
 
             return new LevelGrid(
                 field.Columns, field.Rows,
                 field.CellWidth, field.CellHeight,
                 field.Left, field.Top,
-                hits, null, stable, cometProof);
+                hits, null, stable, cometProof, null, explosive, concrete);
         }
 
         /// <summary>
@@ -1098,12 +1458,16 @@ namespace AstraBricks
             world.Field.FireballExtraBlocks = cfg.fireball.extraBlocks;
         }
 
-        /// <summary>Puts a single ball back on the paddle and resets the level state: a full restart.</summary>
+        /// <summary>
+        /// Puts a single ball back on the paddle and rebuilds the level: a full restart. The simulated
+        /// world is rebuilt from the field, not just reset: a won level left every cell dead, and a bare
+        /// state reset would announce the same win again on the very next frame.
+        /// </summary>
         public void ResetToPaddle()
         {
-            if (world == null) return;
-
-            ResetLevel();
+            world = null;
+            worldLayoutVersion = int.MinValue;
+            EnsureWorld();
         }
     }
 }

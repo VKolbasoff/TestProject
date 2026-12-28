@@ -8,6 +8,72 @@ TextureImporter:
   - first:
       213: 1115624502
     second: btn_01_press
+  - first:
+      213: 1085284030
+    second: music
+  - first:
+      213: -853992607
+    second: sound
+  - first:
+      213: -1429385617
+    second: title_astra
+  - first:
+      213: 1648209315
+    second: title_bricks
+  - first:
+      213: -1073648291
+    second: comet
+  - first:
+      213: 1366558597
+    second: level_icon
+  - first:
+      213: 1827364519
+    second: home
+  - first:
+      213: -1412837465
+    second: restart
+  - first:
+      213: 1404797485
+    second: level_icon_press
+  - first:
+      213: 200671738
+    second: level_digit_0
+  - first:
+      213: 1813819446
+    second: level_digit_1
+  - first:
+      213: 1644549187
+    second: level_digit_2
+  - first:
+      213: 548074283
+    second: level_digit_3
+  - first:
+      213: 1383723034
+    second: level_digit_4
+  - first:
+      213: 1490389420
+    second: level_digit_5
+  - first:
+      213: 490670974
+    second: level_digit_6
+  - first:
+      213: 948873862
+    second: level_digit_7
+  - first:
+      213: 1501635687
+    second: level_digit_8
+  - first:
+      213: 1561091439
+    second: level_digit_9
+  - first:
+      213: 582823777
+    second: trophy
+  - first:
+      213: 539706467
+    second: explosion_fire
+  - first:
+      213: 1697828632
+    second: concrete_hit
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -101,11 +167,11 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: Android
-    maxTextureSize: 1024
+    maxTextureSize: 2048
     resizeAlgorithm: 0
-    textureFormat: 50
+    textureFormat: 48
     textureCompression: 1
-    compressionQuality: 50
+    compressionQuality: 100
     crunchedCompression: 0
     allowsAlphaSplitting: 0
     overridden: 1
@@ -176,12 +242,12 @@ TextureImporter:
       name: play
       rect:
         serializedVersion: 2
-        x: 550
-        y: 892
-        width: 99
-        height: 126
+        x: 564
+        y: 886
+        width: 106
+        height: 135
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -190,6 +256,490 @@ TextureImporter:
       bones: []
       spriteID: 33d94f0662829da428a2423d3113476f
       internalID: -1743920928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: music
+      rect:
+        serializedVersion: 2
+        x: 661
+        y: 840
+        width: 151
+        height: 182
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 316e1cbf2c29357dd2f10736b15df357
+      internalID: 1085284030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sound
+      rect:
+        serializedVersion: 2
+        x: 534
+        y: 754
+        width: 117
+        height: 123
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7978ce50de1a577395411b5f885e67a6
+      internalID: -853992607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: title_astra
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 445
+        width: 449
+        height: 145
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c23703faa8b34191a5c7ede157246ea0
+      internalID: -1429385617
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: title_bricks
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 600
+        width: 468
+        height: 158
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ed7bfaab7be34f06a7a662a1d4edd45a
+      internalID: 1648209315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: comet
+      rect:
+        serializedVersion: 2
+        x: 825
+        y: 947
+        width: 109
+        height: 63
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e45b44cbb57248cf9654d10d10d4c8e0
+      internalID: -1073648291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_icon
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 2
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ba556bf5ef3a5c87e9b37f7f300d36ce
+      internalID: 1366558597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home
+      rect:
+        serializedVersion: 2
+        x: 539
+        y: 607
+        width: 135
+        height: 132
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f2a9c7b1e8d4f60a3c5b7d9e1f02468
+      internalID: 1827364519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: restart
+      rect:
+        serializedVersion: 2
+        x: 680
+        y: 666
+        width: 192
+        height: 155
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9d1c7e5a3b6f4c28a0f4d2b8e6c13a57
+      internalID: -1412837465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_icon_press
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 2
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 239c97b050975f875f273774018f2614
+      internalID: 1404797485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_0
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 9
+        width: 59
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e2774168634d0c8525d5d477019527a
+      internalID: 200671738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_1
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 9
+        width: 37
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 49432fe8b8959cdf55dc312d822e6d44
+      internalID: 1813819446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_2
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 9
+        width: 57
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 18271f79b835053835612dc322b61468
+      internalID: 1644549187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_3
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 9
+        width: 54
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6cdb076ceb8d1974211321ecc8cc2ff4
+      internalID: 548074283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_4
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 9
+        width: 58
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 720552590ada1df4e8a16d25aa35ddda
+      internalID: 1383723034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_5
+      rect:
+        serializedVersion: 2
+        x: 674
+        y: 9
+        width: 53
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f4bb889a53f53ae137f6ec7fcbaccf91
+      internalID: 1490389420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_6
+      rect:
+        serializedVersion: 2
+        x: 744
+        y: 9
+        width: 56
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1af1a10c24a94f05582ac9aa2d790d8f
+      internalID: 490670974
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_7
+      rect:
+        serializedVersion: 2
+        x: 813
+        y: 9
+        width: 54
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b5673a5b70e176fd990a7a3702a275b0
+      internalID: 948873862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_8
+      rect:
+        serializedVersion: 2
+        x: 880
+        y: 9
+        width: 57
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2b636e4a57ba633551063981f7dd8f48
+      internalID: 1501635687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: level_digit_9
+      rect:
+        serializedVersion: 2
+        x: 950
+        y: 9
+        width: 60
+        height: 115
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e0af2a44406334f1d590f711ba21942
+      internalID: 1561091439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: trophy
+      rect:
+        serializedVersion: 2
+        x: 864
+        y: 770
+        width: 131
+        height: 153
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b17e4a4b5cc5762893e6743320fe3db4
+      internalID: 582823777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: explosion_fire
+      rect:
+        serializedVersion: 2
+        x: 766
+        y: 148
+        width: 256
+        height: 256
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 78798d767c3e967b035b35195d346a67
+      internalID: 539706467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: concrete_hit
+      rect:
+        serializedVersion: 2
+        x: 766
+        y: 404
+        width: 256
+        height: 256
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab2e1760f3f325f7a3151c432356a4ba
+      internalID: 1697828632
       vertices: []
       indices: 
       edges: []
@@ -208,9 +758,32 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
+      GameAtlas2_0: -861121195
       btn_01: -1685471367
       btn_01_press: 1115624502
+      comet: -1073648291
+      home: 1827364519
+      level_digit_0: 200671738
+      level_digit_1: 1813819446
+      level_digit_2: 1644549187
+      level_digit_3: 548074283
+      level_digit_4: 1383723034
+      level_digit_5: 1490389420
+      level_digit_6: 490670974
+      level_digit_7: 948873862
+      level_digit_8: 1501635687
+      level_digit_9: 1561091439
+      level_icon: 1366558597
+      level_icon_press: 1404797485
+      music: 1085284030
       play: -1743920928
+      restart: -1412837465
+      sound: -853992607
+      title_astra: -1429385617
+      title_bricks: 1648209315
+      explosion_fire: 539706467
+      concrete_hit: 1697828632
+      trophy: 582823777
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

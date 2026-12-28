@@ -1,0 +1,18 @@
+; Pool 3, level 10: mountain.
+; par 278: three stars for finishing inside this many seconds.
+; difficulty 6
+....HH....
+...HHHH...
+...HHHH...
+..HHHHHH..
+..555555..
+.55555555.
+.55555555.
+5555555555
+5555555555
+5555555555
+5555555555
+5555555555
+5555555555
+5555555555
+4444444444

@@ -1,0 +1,18 @@
+; Pool 1, level 8: house.
+; par 253: three stars for finishing inside this many seconds.
+; difficulty 5
+....yy....
+...yyyy...
+..444444..
+.44444444.
+4444444444
+4444444444
+44H4444H44
+4444444444
+4444HH4444
+4444444444
+4444444444
+4444444444
+4444444444
+4444444444
+4444444444

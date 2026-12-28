@@ -56,7 +56,7 @@ namespace AstraBricks.Core
             return new Vec2(direction.X - d * normal.X, direction.Y - d * normal.Y);
         }
 
-        /// <summary>Unit vector from an angle in degrees, measured from +Y towards +X.</summary>
+        /// <summary>Unit vector from an angle in degrees, measured from +X towards +Y (counter-clockwise).</summary>
         public static Vec2 FromDegrees(float degrees)
         {
             double r = degrees * Math.PI / 180.0;

@@ -1,0 +1,21 @@
+; Pool 1, level 19: Crown. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 177: three stars for finishing inside this many seconds.
+; difficulty 2
+y..y..y..y
+y..y..y..y
+y..y..y..y
+y..y..y..y
+y..y..y..y
+y..y..y..y
+y..y..y..y
+yyyyyyyyyy
+rrr1rr1rrr
+Jrr1rr1rrJ
+rrr1rr1rrr
+Jrr1rr1rrJ
+rrr1rr1rrr
+Jrr1rr1rrJ
+rrr1rr1rrr
+Jrr1rr1rrJ
+..........

@@ -1,0 +1,13 @@
+; Level 9: crown. Concrete spikes on gold steel stems, a glass band with hidden gems, a steel rim below.
+; Symbols: H = hard concrete, y = gold steel, I = invisible, 1-5 glass colours, '.' empty.
+; par 160: three stars for finishing inside this many seconds.
+; difficulty 4
+.H..HH..H.
+.y..yy..y.
+.y..yy..y.
+4444444444
+4I44II44I4
+4I44II44I4
+yyyyyyyyyy
+3333333333
+.22222222.

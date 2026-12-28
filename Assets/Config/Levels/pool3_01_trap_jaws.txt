@@ -1,0 +1,18 @@
+; Pool 3, level 1: trap_jaws.
+; par 176: three stars for finishing inside this many seconds.
+; difficulty 4
+S........S
+S.111111.S
+S.155551.S
+S.54HH45.S
+S.54HH45.S
+S.155551.S
+S.111111.S
+S........S
+S..1111..S
+S..1221..S
+S..1HH1..S
+S..1221..S
+S..1111..S
+SS......SS
+1111111111

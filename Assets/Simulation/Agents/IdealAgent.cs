@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AstraBricks.Core;
 
 namespace AstraBricks.Simulation
@@ -33,10 +34,13 @@ namespace AstraBricks.Simulation
             jitterTimer = 0f;
         }
 
-        public void Update(SimWorld world, BallSim ball, float dt)
+        public void Update(SimWorld world, IList<BallSim> balls, float dt)
         {
+            if (balls == null || balls.Count == 0) return;
+
             UpdateJitter(dt);
 
+            BallSim ball = AgentSight.PickBall(world, balls);
             float target = ball.Position.X + jitter;
 
             if (rigid) world.Paddle.SetInstantly(target, world.Field);

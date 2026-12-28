@@ -1,0 +1,14 @@
+; Pool 3, level 14: cage8.
+; par 311: three stars for finishing inside this many seconds.
+; difficulty 3
+SSSSSSSSSS
+S11111111S
+S12333321S
+S123HH321S
+S12333321S
+S11111111S
+S.S.S..S.S
+1111111111
+5555555555
+4444444444
+1.1.1.1.1.

@@ -1,0 +1,15 @@
+; Pool 1, level 20: frame_H_span.
+; par 513: three stars for finishing inside this many seconds.
+; difficulty 8
+HHHHHHHHHH
+H45123451H
+H12345123H
+H34512345H
+H51234512H
+H23451234H
+H45123451H
+H12345123H
+H34512345H
+H51234512H
+HHHHHHHHHH
+5555555555

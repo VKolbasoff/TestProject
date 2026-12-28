@@ -1,0 +1,19 @@
+; Pool 4, level 6: fox.
+; par 244: three stars for finishing inside this many seconds.
+; difficulty 4
+; explosive 'X': two blocks right above the concrete core
+2...22...2
+22..22..22
+222....222
+22X2222X22
+22.2222.22
+2222HH2222
+2222222222
+.22222222.
+..222222..
+...2222...
+....22....
+2222222222
+5555555555
+4444444444
+3333333333

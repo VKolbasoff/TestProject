@@ -1,0 +1,21 @@
+; Pool 1, level 17: Castle. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 171: three stars for finishing inside this many seconds.
+; difficulty 2
+y..yy..y..
+y..yy..y..
+y..yy..y..
+y..yy..y..
+rrrrrrrrrr
+rrrrrrrrrr
+rrrrrrrrrr
+rrrrrrrrrr
+rrrrrrrrrr
+rrrrrrrrrr
+rrrrrrrrrr
+rrrrrrrrrr
+rrrrrrrrrr
+rrrrrrrrrr
+.11111111.
+..111111..
+...1111...

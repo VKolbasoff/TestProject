@@ -1,0 +1,15 @@
+; Pool 4, level 18: frame_diamond.
+; par 479: three stars for finishing inside this many seconds.
+; difficulty 7
+HHHHHHHHHH
+H..55....H
+H.5445...H
+H543345..H
+H4322345.H
+H32112345H
+H4322345.H
+H543345..H
+H.5445...H
+H..55....H
+HHHHHHHHHH
+1111111111

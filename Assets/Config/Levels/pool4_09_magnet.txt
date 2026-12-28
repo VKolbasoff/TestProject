@@ -1,0 +1,18 @@
+; Pool 4, level 9: magnet.
+; par 271: three stars for finishing inside this many seconds.
+; difficulty 5
+..........
+SS111111SS
+SS122221SS
+SS12HH21SS
+SS122221SS
+SS111111SS
+S.111111.S
+S.122221.S
+S.12HH21.S
+S.122221.S
+S.111111.S
+S.111111.S
+S.122221.S
+SS111111SS
+5555555555

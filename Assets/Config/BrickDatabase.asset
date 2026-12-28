@@ -24,6 +24,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 2
     material: 0
     color: 1
@@ -35,6 +37,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 3
     material: 0
     color: 2
@@ -46,6 +50,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 4
     material: 0
     color: 3
@@ -57,6 +63,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 5
     material: 0
     color: 4
@@ -68,6 +76,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 6
     material: 1
     color: 0
@@ -79,6 +89,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 7
     material: 1
     color: 1
@@ -90,6 +102,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 8
     material: 1
     color: 2
@@ -101,6 +115,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 9
     material: 1
     color: 3
@@ -112,6 +128,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 10
     material: 1
     color: 4
@@ -123,6 +141,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 11
     material: 1
     color: 1
@@ -138,6 +158,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 1
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 12
     material: 1
     color: 3
@@ -149,6 +171,8 @@ MonoBehaviour:
     stable: 1
     cometProof: 1
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 13
     material: 0
     color: 4
@@ -162,6 +186,8 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
   - number: 14
     material: 0
     color: 4
@@ -175,3 +201,18 @@ MonoBehaviour:
     stable: 0
     cometProof: 0
     steadyOnHit: 0
+    explosive: 0
+    glowSprite: {fileID: 0}
+  - number: 15
+    material: 0
+    color: 0
+    sprite: {fileID: 982597306, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
+    stages: []
+    hits: 1
+    breakShakeDuration: 0.12
+    points: 30
+    stable: 0
+    cometProof: 0
+    steadyOnHit: 0
+    explosive: 1
+    glowSprite: {fileID: -1968257626, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}

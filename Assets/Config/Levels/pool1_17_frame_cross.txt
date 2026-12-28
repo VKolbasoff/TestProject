@@ -1,0 +1,15 @@
+; Pool 1, level 17: frame_cross.
+; par 397: three stars for finishing inside this many seconds.
+; difficulty 7
+yyyyyyyyyy
+y34H12345y
+y45H23451y
+y51H34512y
+y12H45123y
+yHHHHHHHHy
+y34H12345y
+y45H23451y
+y51H34512y
+y12H45123y
+yyyyyyyyyy
+1111111111

@@ -1,0 +1,21 @@
+; Level 5: butterfly. Purple upper wings, blue lower wings, gold steel veins and body.
+; Symbols: 5 purple glass, 4 blue glass, y = gold steel (two hits), '.' empty.
+; par 95: three stars for finishing inside this many seconds.
+; difficulty 2
+.55....55.
+pppppppppp
+pppppppppp
+pppppppppp
+pppppppppp
+5555555555
+5555yy5555
+5y55yy55y5
+.bbbyybbb.
+.bbbyybbb.
+.bbbyybbb.
+..44yy44..
+..44yy44..
+.bbbyybbb.
+..bbyybb..
+...4yy4...
+....yy....

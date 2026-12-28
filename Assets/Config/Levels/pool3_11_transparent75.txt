@@ -1,0 +1,18 @@
+; Pool 3, level 11: transparent75.
+; par 291: three stars for finishing inside this many seconds.
+; difficulty 5
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.
+.I.I.I.I.I
+I.I.I.I.I.

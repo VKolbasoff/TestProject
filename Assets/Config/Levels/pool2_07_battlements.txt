@@ -1,0 +1,20 @@
+; Pool 2, level 7: battlements.
+; par 249: three stars for finishing inside this many seconds.
+; difficulty 4
+r.r.r.r.r.
+rrrrrrrrrr
+1111111111
+.y.y.y.y.y
+yyyyyyyyyy
+2222222222
+g.g.g.g.g.
+gggggggggg
+3333333333
+IbIbIbIbIb
+4444444444
+pJpJpJpJpJ
+5555555555
+rIrIrIrIrI
+1111111111
+JyJyJyJyJy
+2222222222

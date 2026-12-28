@@ -1,0 +1,18 @@
+; Pool 2, level 8: l1_stripes2.
+; par 256: three stars for finishing inside this many seconds.
+; difficulty 5
+.555H.5555
+.5555y5555
+.555y.5555
+4444H4444.
+4444.y444.
+4444y4444.
+.333H.3333
+.3333y3333
+.333y.3333
+2222H2222.
+2222.y222.
+2222y2222.
+.111H.1111
+.1111y1111
+.111y.1111

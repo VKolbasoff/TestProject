@@ -1,0 +1,15 @@
+; Level 8: colonnade. Three unbreakable columns rise from the bottom: a tall central one and two
+; shorter side ones. Glass fills the channels between them, so the ball has to be aimed into the gaps.
+; Symbols: S = stable (unbreakable), 1-5 glass colours, '.' empty.
+; par 110: three stars for finishing inside this many seconds.
+; difficulty 3
+5555555555
+4444444444
+4444SS4444
+3333SS3333
+3333SS3333
+2SS2SS2SS2
+2SS2SS2SS2
+1SS1SS1SS1
+1SS1SS1SS1
+1SS1SS1SS1

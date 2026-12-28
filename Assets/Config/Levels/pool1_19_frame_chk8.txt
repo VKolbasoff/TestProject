@@ -1,0 +1,14 @@
+; Pool 1, level 19: frame_chk8.
+; par 489: three stars for finishing inside this many seconds.
+; difficulty 8
+yyyyyyyyyy
+yH2H2H2H2y
+y3H3H3H3Hy
+yH4H4H4H4y
+y5H5H5H5Hy
+yH1H1H1H1y
+y2H2H2H2Hy
+yH3H3H3H3y
+yyyyyyyyyy
+rrrrrrrrrr
+5555555555

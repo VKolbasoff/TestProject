@@ -1,0 +1,20 @@
+; Pool 1, level 12: frame_pyramid.
+; par 298: three stars for finishing inside this many seconds.
+; difficulty 4
+yyyyyyyyyy
+y15123451y
+y51234512y
+y12345123y
+y2345123by
+y345123b5y
+y45123b51y
+y5123b512y
+y123b5123y
+y23b51234y
+y3b512345y
+yb5123451y
+y51234512y
+y12345123y
+y23451234y
+yyyyyyyyyy
+1111111111

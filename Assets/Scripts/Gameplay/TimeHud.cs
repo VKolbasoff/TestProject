@@ -7,7 +7,8 @@ namespace AstraBricks
     /// Level countdown in the middle of the top edge. The time itself is GameConfig.rating.levelTimeSeconds
     /// and the clock starts with the first launch of the ball, so the countdown reads the full time while
     /// the player is still getting ready. Running out changes nothing in play: the level keeps going,
-    /// it just earns no time bonus. The look comes from GameConfig.clock and stays live in the inspector.
+    /// it just earns no time bonus and BallController plays the time-off sound once. The look comes
+    /// from GameConfig.clock and stays live in the inspector.
     /// </summary>
     [ExecuteAlways]
     public class TimeHud : MonoBehaviour
@@ -26,6 +27,7 @@ namespace AstraBricks
 
         TMP_Text createdLabel;
         string shownText;
+        int shownSeconds = int.MinValue;
 
         // Last visibility the clock itself asked of its label: the label is toggled only when this
         // changes, so a hide from outside (the level briefing, the settings) is not undone every frame.
@@ -42,12 +44,14 @@ namespace AstraBricks
         void OnEnable()
         {
             shownText = null;
+            shownSeconds = int.MinValue;
             Refresh();
         }
 
         void OnValidate()
         {
             shownText = null;
+            shownSeconds = int.MinValue;
             Refresh();
         }
 
@@ -78,11 +82,14 @@ namespace AstraBricks
 
             float left = TimeLeft(limit);
 
-            string value = Format(left, clock.format);
-            if (value != shownText)
+            // Format the clock only when the shown second changes: the text is built once per second,
+            // not every frame (SafeFormat allocates on every call).
+            int total = Mathf.CeilToInt(Mathf.Max(0f, left));
+            if (total != shownSeconds)
             {
-                shownText = value;
-                text.text = value;
+                shownSeconds = total;
+                shownText = Format(total, clock.format);
+                text.text = shownText;
             }
 
             bool warning = clock.warningSeconds > 0f && left <= clock.warningSeconds;
@@ -156,7 +163,8 @@ namespace AstraBricks
                 rect.pivot = new Vector2(0.5f, 1f);
             }
 
-            rect.anchoredPosition = clock.offset;
+            // Write only when the value changes: in edit mode an unconditional write keeps the scene dirty.
+            if (rect.anchoredPosition != clock.offset) rect.anchoredPosition = clock.offset;
 
             float height = Mathf.Max(1f, clock.fontSize) * 1.4f;
             if (!Mathf.Approximately(rect.sizeDelta.y, height))

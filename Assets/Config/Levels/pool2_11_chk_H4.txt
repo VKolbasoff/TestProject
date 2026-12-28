@@ -1,0 +1,7 @@
+; Pool 2, level 11: chk_H4.
+; par 289: three stars for finishing inside this many seconds.
+; difficulty 3
+1H1H1H1H1H
+H1H1H1H1H1
+1H1H1H1H1H
+H1H1H1H1H1

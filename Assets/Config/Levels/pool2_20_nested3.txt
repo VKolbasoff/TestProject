@@ -1,0 +1,15 @@
+; Pool 2, level 20: nested3.
+; par 520: three stars for finishing inside this many seconds.
+; difficulty 8
+; no explosive blocks outside block 4: the two former 'X' cells are glass '2'
+yyyyyyyyyy
+yHHHHHHHHy
+yH111111Hy
+yH122221Hy
+yH12HH21Hy
+yH12HH21Hy
+yH122221Hy
+yH111111Hy
+yHHHHHHHHy
+yyyyyyyyyy
+1111111111

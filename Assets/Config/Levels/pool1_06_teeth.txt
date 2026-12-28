@@ -1,0 +1,19 @@
+; Pool 1, level 6: teeth.
+; par 232: three stars for finishing inside this many seconds.
+; difficulty 4
+p.p.p.p.p.
+pppppppppp
+.b.b.b.b.b
+4444444444
+p.p.p.p.p.
+5555555555
+.b.b.b.b.b
+bbbbbbbbbb
+p.p.p.p.p.
+5555555555
+.b.b.b.b.b
+4444444444
+1111111111
+2222222222
+3333333333
+4444444444

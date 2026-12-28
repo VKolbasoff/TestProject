@@ -1,0 +1,14 @@
+; Pool 1, level 15: two_gates2.
+; par 320: three stars for finishing inside this many seconds.
+; difficulty 4
+1111111111
+SSSSS.SSSS
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+5555555555

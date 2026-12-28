@@ -1,0 +1,15 @@
+; Level 4: vault. An unbreakable frame with a door at the bottom holds the glass inside.
+; The frame cannot be broken, so the ball has to enter through the opening at the bottom.
+; Symbols: S = stable (unbreakable), 1-5 glass colours, '.' empty.
+; par 90: three stars for finishing inside this many seconds.
+; difficulty 3
+SSSSSSSSSS
+S44444444S
+S43333334S
+S43222234S
+S43211234S
+S43211234S
+S43222234S
+S43333334S
+S44444444S
+SSS....SSS

@@ -92,7 +92,8 @@ namespace AstraBricks
             if (value == shown) return;
 
             shown = value;
-            label.text = string.Format(format, value);
+            // SafeFormat: a stray brace in the inspector pattern must not throw from a per-frame roll.
+            label.text = SafeFormat.Format(format, "{0}", value);
         }
 
         /// <summary>New target: decide whether to roll the digits or set them at once.</summary>

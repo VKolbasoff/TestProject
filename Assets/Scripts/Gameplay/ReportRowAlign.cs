@@ -106,7 +106,9 @@ namespace AstraBricks
         {
             centre = 0f;
 
-            text.ForceMeshUpdate();
+            // Rebuild the mesh only when TMP says the text changed: a plain ForceMeshUpdate on every
+            // text of the report every frame is the heaviest per-frame work of the screen.
+            if (text.havePropertiesChanged) text.ForceMeshUpdate();
 
             var info = text.textInfo;
             if (info == null) return false;

@@ -19,44 +19,60 @@ MonoBehaviour:
     cancels: 
     multiplier: 1.6
     amount: 2
-    duration: 24
+    duration: 12
     sprite: {fileID: 2016476124, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 300
+    weight: 110
     isDebuff: 0
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 30
   - number: 2
     title: Narrow paddle
     target: 0
     cancels: 
     multiplier: 0.8
     amount: 2
-    duration: 20
+    duration: 10
     sprite: {fileID: -1710471786, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 50
+    weight: 60
     isDebuff: 1
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 55
   - number: 3
     title: Slow ball
     target: 1
     cancels: 
     multiplier: 0.78
     amount: 2
-    duration: 20
+    duration: 10
     sprite: {fileID: -726825954, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 100
+    weight: 55
     isDebuff: 0
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 30
   - number: 4
     title: Fast ball
     target: 1
     cancels: 
     multiplier: 1.3
     amount: 2
-    duration: 20
+    duration: 10
     sprite: {fileID: -477347518, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 50
+    weight: 35
     isDebuff: 1
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 55
   - number: 5
     title: Multiball
     target: 2
@@ -66,52 +82,72 @@ MonoBehaviour:
     duration: 0
     sprite: {fileID: 1103519219, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 200
+    weight: 80
     isDebuff: 0
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 45
   - number: 6
     title: Comet ball
     target: 3
     cancels: 09000000
     multiplier: 1
     amount: 2
-    duration: 10
+    duration: 5
     sprite: {fileID: 1894648035, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 100
+    weight: 30
     isDebuff: 0
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 45
   - number: 7
     title: Score x2
     target: 4
     cancels: 
     multiplier: 2
     amount: 2
-    duration: 12
+    duration: 6
     sprite: {fileID: 1453933601, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 100
+    weight: 80
     isDebuff: 0
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 35
   - number: 8
     title: Sticky paddle
     target: 5
     cancels: 
     multiplier: 1
     amount: 2
-    duration: 10
+    duration: 5
     sprite: {fileID: 918656358, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 100
+    weight: 55
     isDebuff: 0
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 30
   - number: 9
     title: Small ball
     target: 6
     cancels: 
     multiplier: 0.6
     amount: 2
-    duration: 20
+    duration: 10
     sprite: {fileID: -1392012186, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 50
+    weight: 40
     isDebuff: 1
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 55
   - number: 10
     title: Extra life
     target: 7
@@ -121,8 +157,12 @@ MonoBehaviour:
     duration: 0
     sprite: {fileID: 1899675949, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 150
+    weight: 35
     isDebuff: 0
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 40
   - number: 11
     title: Lose life
     target: 8
@@ -132,47 +172,59 @@ MonoBehaviour:
     duration: 0
     sprite: {fileID: 1089542925, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 50
+    weight: 25
     isDebuff: 1
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 250
   - number: 12
     title: Fireball
     target: 9
     cancels: 03000000
     multiplier: 1
     amount: 1
-    duration: 10
+    duration: 6.25
     sprite: {fileID: -168287690, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 100
+    weight: 50
     isDebuff: 0
+    targetBrick: 0
+    targetBricks: 
+    waveLeftToRight: 1
+    score: 40
   - number: 13
     title: Paddle guns
     target: 10
     cancels: 
     multiplier: 1
     amount: 1
-    duration: 15
+    duration: 7.5
     sprite: {fileID: -603730057, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 150
+    weight: 45
     isDebuff: 0
     targetBrick: 0
+    targetBricks: 
     waveLeftToRight: 1
+    score: 45
   - number: 14
-    title: Extra time +3 min
+    title: Extra time +1 min
     target: 11
     cancels: 
     multiplier: 1
-    amount: 180
+    amount: 60
     duration: 0
     sprite: {fileID: 1004858751, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 100
+    weight: 12
     isDebuff: 0
     targetBrick: 0
+    targetBricks: 
     waveLeftToRight: 1
+    score: 30
   - number: 15
-    title: All bricks concrete
+    title: All bricks steel
     target: 12
     cancels: 
     multiplier: 1
@@ -180,23 +232,27 @@ MonoBehaviour:
     duration: 0
     sprite: {fileID: 1568621990, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 50
+    weight: 10
     isDebuff: 1
-    targetBrick: 11
+    targetBrick: 6
+    targetBricks: 060000000700000008000000090000000a000000
     waveLeftToRight: 0
+    score: 100
   - number: 16
-    title: Less time -3 min
+    title: Less time -1 min
     target: 13
     cancels: 
     multiplier: 1
-    amount: 180
+    amount: 60
     duration: 0
     sprite: {fileID: 413910094, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 50
+    weight: 30
     isDebuff: 1
     targetBrick: 0
+    targetBricks: 
     waveLeftToRight: 1
+    score: 50
   - number: 17
     title: All bricks standard
     target: 12
@@ -206,20 +262,24 @@ MonoBehaviour:
     duration: 0
     sprite: {fileID: -990302964, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 100
+    weight: 50
     isDebuff: 0
     targetBrick: 1
+    targetBricks: 0100000002000000030000000400000005000000
     waveLeftToRight: 1
+    score: 30
   - number: 18
     title: Angle 45
     target: 14
     cancels: 
     multiplier: 1
     amount: 45
-    duration: 15
+    duration: 7.5
     sprite: {fileID: -1163252473, guid: e49c0ebfaffd5404cb70f1f5370ce38f, type: 3}
     tint: {r: 1, g: 1, b: 1, a: 1}
-    weight: 50
+    weight: 35
     isDebuff: 1
     targetBrick: 0
+    targetBricks: 
     waveLeftToRight: 1
+    score: 65

@@ -92,8 +92,23 @@ namespace AstraBricks
 
             if (definition.target == PickupTarget.RemoveLife)
             {
+                // The life loss goes through the ball controller: the last life ends the level exactly
+                // like a lost ball does, instead of leaving the run alive with zero lives.
                 var lives = LifeTracker.Current;
-                if (lives != null) lives.Spend();
+                if (lives == null) return;
+
+                var balls = FindAnyObjectByType<BallController>();
+                if (balls != null)
+                {
+                    balls.LoseLife();
+                    return;
+                }
+
+                if (!lives.Spend())
+                {
+                    var defeat = ScreenEffect.Current;
+                    if (defeat != null) defeat.PlayDefeat();
+                }
                 return;
             }
 
@@ -114,7 +129,7 @@ namespace AstraBricks
             if (definition.target == PickupTarget.ConvertBricks)
             {
                 var field = FindAnyObjectByType<BrickField>();
-                if (field != null) field.ConvertAll(definition.targetBrick, definition.waveLeftToRight);
+                if (field != null) field.ConvertAll(definition.targetBricks, definition.targetBrick, definition.waveLeftToRight);
                 return;
             }
 

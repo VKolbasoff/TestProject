@@ -1,0 +1,15 @@
+; Pool 3, level 15: chk_mix.
+; par 325: three stars for finishing inside this many seconds.
+; difficulty 5
+1313131313
+y4y4y4y4y4
+1313131313
+y4y4y4y4y4
+1313131313
+y4y4y4y4y4
+1313131313
+y4y4y4y4y4
+1313131313
+y4y4y4y4y4
+1313131313
+y4y4y4y4y4

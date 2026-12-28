@@ -32,10 +32,20 @@ namespace AstraBricks
         /// <summary>Bumped on every rebuild, so listeners know the grid changed.</summary>
         public int LayoutVersion { get; private set; }
 
-        int brokenSinceDrop;
-        int nextDropAfter = -1;
+        // Two independent clocks (buffs and debuffs) arm their pickup, the next broken brick drops one.
+        float dropTimer;
+        float nextDropTimer = -1f;
+        bool dropReady;
+        float debuffDropTimer;
+        float nextDebuffDropTimer = -1f;
+        bool debuffDropReady;
+        BallController dropBall;
 
-        // Conversion wave: every standing brick turns into convertType column by column.
+        // Conversion wave: every standing brick turns into the one colour (convertType) picked from convertTypes,
+        // column by column. lastConvertPick remembers the colour picked last time for every list, so the next
+        // conversion never repeats it (key = first type number of the list).
+        readonly List<BrickType> convertTypes = new List<BrickType>();
+        readonly Dictionary<int, int> lastConvertPick = new Dictionary<int, int>();
         BrickType convertType;
         bool convertLeftToRight;
         bool converting;
@@ -102,6 +112,25 @@ namespace AstraBricks
             return type != null && type.cometProof;
         }
 
+        /// <summary>True when the cell holds an explosive brick.</summary>
+        public bool CellExplosive(int index)
+        {
+            if (cellTypes == null || index < 0 || index >= cellTypes.Length) return false;
+            var type = cellTypes[index];
+            return type != null && type.explosive;
+        }
+
+        /// <summary>True when the cell holds a concrete (steady on hit) brick.</summary>
+        public bool CellConcrete(int index)
+        {
+            if (cellTypes == null || index < 0 || index >= cellTypes.Length) return false;
+            var type = cellTypes[index];
+            return type != null && type.steadyOnHit;
+        }
+
+        /// <summary>Explosive brick tuning from the config: glow pulse time and blast effect.</summary>
+        public BrickExplosionSettings BrickExplosion => Cfg.brickExplosion;
+
         GameConfig Cfg => GameConfig.Resolve(config);
 
         /// <summary>Brick tuning from the config, shared with the bricks this field spawns.</summary>
@@ -118,6 +147,7 @@ namespace AstraBricks
             if (s != signature) Rebuild(s);
 
             UpdateConvertWave();
+            UpdateTimedDrop();
         }
 
         /// <summary>
@@ -127,18 +157,80 @@ namespace AstraBricks
         /// </summary>
         public void ConvertAll(int brickNumber, bool leftToRight)
         {
-            var database = Cfg.bricks.database;
-            var type = database != null ? database.Find(brickNumber) : null;
-            if (type == null) return;
+            ConvertAll(new int[] { brickNumber }, 0, leftToRight);
+        }
 
-            convertType = type;
+        /// <summary>
+        /// Converts every standing brick into one colour picked from the given list: the whole field gets the
+        /// same type, and the pick never repeats the colour picked last time for the same list. Column by
+        /// column with a small delay, left to right or right to left. An empty list falls back to fallbackNumber.
+        /// </summary>
+        public void ConvertAll(int[] brickNumbers, int fallbackNumber, bool leftToRight)
+        {
+            var database = Cfg.bricks.database;
+            convertTypes.Clear();
+
+            if (database != null && brickNumbers != null)
+            {
+                for (int i = 0; i < brickNumbers.Length; i++)
+                {
+                    var type = database.Find(brickNumbers[i]);
+                    if (type != null && !convertTypes.Contains(type)) convertTypes.Add(type);
+                }
+            }
+
+            if (convertTypes.Count == 0 && database != null)
+            {
+                var fallback = database.Find(fallbackNumber);
+                if (fallback != null) convertTypes.Add(fallback);
+            }
+
+            if (convertTypes.Count == 0) return;
+
+            // The conversion changes the simulated cells as well as the pictures: without the ball
+            // controller there is nobody to tell the grid about the new type, so the wave does not start.
+            convertBall = FindAnyObjectByType<BallController>();
+            if (convertBall == null) return;
+
+            // Picked after the guard so a conversion that never starts does not eat a colour.
+            convertType = PickConvertType();
+            if (convertType == null) return;
+
             convertLeftToRight = leftToRight;
             converting = true;
             convertColumn = 0;
             convertTimer = 0f;
-            convertBall = FindAnyObjectByType<BallController>();
 
             StepConvertWave();
+        }
+
+        /// <summary>
+        /// Picks the colour of one conversion: random from convertTypes, never the colour picked last time
+        /// for the same list. The list is remembered by its first type number.
+        /// </summary>
+        BrickType PickConvertType()
+        {
+            int key = convertTypes[0].number;
+            int last;
+            if (!lastConvertPick.TryGetValue(key, out last)) last = -1;
+
+            BrickType pick = convertTypes[0];
+            if (convertTypes.Count > 1)
+            {
+                int start = Random.Range(0, convertTypes.Count);
+                for (int i = 0; i < convertTypes.Count; i++)
+                {
+                    var candidate = convertTypes[(start + i) % convertTypes.Count];
+                    if (candidate.number != last)
+                    {
+                        pick = candidate;
+                        break;
+                    }
+                }
+            }
+
+            lastConvertPick[key] = pick.number;
+            return pick;
         }
 
         /// <summary>Moves the conversion wave one column every convertWaveColumnDelay seconds.</summary>
@@ -158,7 +250,7 @@ namespace AstraBricks
         /// </summary>
         void StepConvertWave()
         {
-            if (!converting || convertType == null)
+            if (!converting || convertType == null || convertBall == null)
             {
                 converting = false;
                 return;
@@ -177,7 +269,7 @@ namespace AstraBricks
                     cellTypes[index] = convertType;
                     brick.Convert(convertType);
 
-                    if (convertBall != null) convertBall.SyncCellType(index, convertType);
+                    convertBall.SyncCellType(index, convertType);
                 }
             }
 
@@ -238,6 +330,10 @@ namespace AstraBricks
                     h = h * 31 + t.number;
                     h = h * 31 + t.hits;
                     h = h * 31 + t.points;
+                    h = h * 31 + (t.stable ? 1 : 0);
+                    h = h * 31 + (t.cometProof ? 1 : 0);
+                    h = h * 31 + (t.steadyOnHit ? 1 : 0);
+                    h = h * 31 + (t.explosive ? 1 : 0);
                 }
                 return h;
             }
@@ -254,8 +350,12 @@ namespace AstraBricks
             Clear();
             LayoutVersion++;
 
-            brokenSinceDrop = 0;
-            nextDropAfter = -1;
+            dropTimer = 0f;
+            nextDropTimer = -1f;
+            dropReady = false;
+            debuffDropTimer = 0f;
+            nextDebuffDropTimer = -1f;
+            debuffDropReady = false;
 
             var cfg = Cfg;
             var root = parent != null ? parent : transform;
@@ -295,7 +395,7 @@ namespace AstraBricks
 
             if (levels != null && levels.Length > 0)
             {
-                int index = Mathf.Clamp(LevelFlow.Index(cfg), 0, levels.Length - 1);
+                int index = Campaign.MaskIndex(cfg, LevelFlow.Index(cfg));
                 if (levels[index] != null) return levels[index];
             }
 
@@ -383,7 +483,7 @@ namespace AstraBricks
         }
 
         /// <summary>Mask character to brick type: colour number for glass, letter marks for special bricks.</summary>
-        static BrickType TypeForSymbol(int symbol, BrickType[] types, BrickType[] steel)
+        public static BrickType TypeForSymbol(int symbol, BrickType[] types, BrickType[] steel)
         {
             // Steel by colour: 'b' = blue steel brick and so on.
             if (symbol >= LevelMask.SymbolSteelRed)
@@ -394,10 +494,22 @@ namespace AstraBricks
                     var t = types[i];
                     if (t != null && t.material == BrickMaterial.Steel && (int)t.color == color) return t;
                 }
+
+                // No steel of that colour in the catalogue: fall back to the plain steel, not to
+                // whatever type happens to be last in the list.
+                return steel != null && steel.Length > 0 ? steel[0] : null;
             }
 
             if (symbol == LevelMask.SymbolInvisible || symbol == LevelMask.SymbolInvisible2)
                 return InvisibleFor(symbol, types);
+
+            if (symbol == LevelMask.SymbolExplosive)
+            {
+                for (int i = 0; i < types.Length; i++)
+                    if (types[i] != null && types[i].explosive) return types[i];
+
+                return null;
+            }
 
             if (symbol == LevelMask.SymbolHard || symbol == LevelMask.SymbolStable)
             {
@@ -525,7 +637,7 @@ namespace AstraBricks
         }
 
         /// <summary>Types of one material, in hierarchy order. Empty when the catalogue has none.</summary>
-        static BrickType[] TypesByMaterial(BrickType[] types, BrickMaterial material)
+        public static BrickType[] TypesByMaterial(BrickType[] types, BrickMaterial material)
         {
             if (types == null || types.Length == 0) return new BrickType[0];
 
@@ -557,7 +669,9 @@ namespace AstraBricks
             rows = 0;
 
             converting = false;
+            convertTypes.Clear();
             convertType = null;
+            lastConvertPick.Clear();
         }
 
         Brick CreateBrick(Transform root, int col, int row, BrickType type, Vector3 position, Vector2 size)
@@ -569,8 +683,8 @@ namespace AstraBricks
             go.transform.SetParent(root, false);
             go.transform.localPosition = position;
 
-            // The sprite lives on a child so that wobbling and tilting never move the collider:
-            // the brick stays axis-aligned and the cell stays exactly size.
+            // The sprite lives on a child so that wobbling and tilting never move the brick cell.
+            // Collisions come from BallSim/LevelGrid, so the brick needs no collider of its own.
             var visual = new GameObject("Sprite");
             visual.transform.SetParent(go.transform, false);
             visual.transform.localScale = SpriteScale(sprite, size);
@@ -578,13 +692,24 @@ namespace AstraBricks
             var sr = visual.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
 
-            var box = go.AddComponent<BoxCollider2D>();
-            box.size = size;
-
             var brick = go.AddComponent<Brick>();
             brick.Init(this, type);
 
             return brick;
+        }
+
+        /// <summary>
+        /// Brick broke loose from the field into a falling block: removed from the layout list without
+        /// points and without a pickup. The grid cell is already dead by the caller.
+        /// </summary>
+        public void NotifyDetached(int index, Brick brick)
+        {
+            if (brick != null) bricks.Remove(brick.gameObject);
+            if (cellBricks != null && index >= 0 && index < cellBricks.Length) cellBricks[index] = null;
+
+            // The end of a level must not turn into a blind hunt: once only invisible bricks stand,
+            // the player gets to see them.
+            RevealHiddenWhenAlone();
         }
 
         /// <summary>Broken brick: drop it from the list, award points and maybe drop a pickup.</summary>
@@ -635,37 +760,84 @@ namespace AstraBricks
             return true;
         }
 
-        /// <summary>Rolls the drop and spawns a falling pickup where the brick stood.</summary>
+        /// <summary>Drops a falling pickup where the brick stood, when a clock has armed one.</summary>
         void TryDropPickup(Vector3 position)
         {
-            var cfg = Cfg;
-            var database = cfg.pickups.database;
+            var database = Cfg.pickups.database;
             if (database == null || database.Count == 0) return;
 
+            // Two independent clocks arm the next buff and the next debuff (UpdateTimedDrop).
+            // One broken brick drops one pickup: when both are armed the debuff goes first and the buff waits
+            // for the next brick, so two pickups never pop out of the same brick.
+            if (!dropReady && !debuffDropReady) return;
+
+            if (debuffDropReady)
+            {
+                debuffDropReady = false;
+                debuffDropTimer = 0f;
+                nextDebuffDropTimer = -1f;
+
+                var debuff = database.RandomPickup(true);
+                if (debuff != null) SpawnPickup(debuff, position);
+                return;
+            }
+
+            dropReady = false;
+            dropTimer = 0f;
+            nextDropTimer = -1f;
+
+            var buff = database.RandomPickup(false);
+            if (buff != null) SpawnPickup(buff, position);
+        }
+
+        /// <summary>
+        /// Two independent clocks. The buff clock arms the next buff after a random gap
+        /// (secondsBetweenMin..secondsBetweenMax), the debuff clock arms the next debuff after its own gap
+        /// (debuffSecondsBetweenMin..debuffSecondsBetweenMax). Every pool further into the campaign shifts both:
+        /// buffs wait secondsBetweenStepPerPool longer per pool, debuffs wait the same step shorter, so a later
+        /// pool drops fewer buffs and more debuffs. The first brick that breaks after an arming drops
+        /// one of them on its place (TryDropPickup): if both are armed the debuff goes first and the buff waits for
+        /// the next brick — pickups never fall two from one brick. Both clocks start with the level clock (the
+        /// first launch of the ball) and stop with it.
+        /// </summary>
+        void UpdateTimedDrop()
+        {
+            var cfg = Cfg;
             var settings = cfg.pickups;
+            var database = settings.database;
+            if (database == null || database.Count == 0) return;
 
-            if (settings.dropMode == PickupDropMode.EveryNBlocks)
+            if (dropBall == null) dropBall = FindAnyObjectByType<BallController>();
+            if (dropBall != null && !dropBall.LevelClockRunning) return;
+
+            // Pool 0 (the first block) runs on the configured gaps; each next pool pushes buffs back and debuffs closer.
+            float poolShift = settings.secondsBetweenStepPerPool * Campaign.BlockOf(LevelFlow.Index(cfg));
+
+            if (!dropReady)
             {
-                int min = Mathf.Max(1, Mathf.Min(settings.blocksBetweenMin, settings.blocksBetweenMax));
-                int max = Mathf.Max(min, settings.blocksBetweenMax);
+                float buffMin = settings.secondsBetweenMin + poolShift;
+                float buffMax = settings.secondsBetweenMax + poolShift;
+                float min = Mathf.Max(0.1f, Mathf.Min(buffMin, buffMax));
+                float max = Mathf.Max(min, buffMax);
 
-                if (nextDropAfter < 0) nextDropAfter = Random.Range(min, max + 1);
+                if (nextDropTimer < 0f) nextDropTimer = Random.Range(min, max);
 
-                brokenSinceDrop++;
-                if (brokenSinceDrop < nextDropAfter) return;
-
-                brokenSinceDrop = 0;
-                nextDropAfter = Random.Range(min, max + 1);
+                dropTimer += Time.deltaTime;
+                if (dropTimer >= nextDropTimer) dropReady = true;
             }
-            else
+
+            if (!debuffDropReady)
             {
-                if (Random.value > settings.dropChance) return;
+                float debuffMin = settings.debuffSecondsBetweenMin - poolShift;
+                float debuffMax = settings.debuffSecondsBetweenMax - poolShift;
+                float min = Mathf.Max(0.1f, Mathf.Min(debuffMin, debuffMax));
+                float max = Mathf.Max(min, debuffMax);
+
+                if (nextDebuffDropTimer < 0f) nextDebuffDropTimer = Random.Range(min, max);
+
+                debuffDropTimer += Time.deltaTime;
+                if (debuffDropTimer >= nextDebuffDropTimer) debuffDropReady = true;
             }
-
-            var definition = database.RandomPickup();
-            if (definition == null) return;
-
-            SpawnPickup(definition, position);
         }
 
         /// <summary>Creates a falling pickup token at the given position.</summary>
@@ -715,10 +887,33 @@ namespace AstraBricks
         static char SymbolOf(BrickType type)
         {
             if (type == null) return '.';
+
+            // The vocabulary LevelMask reads back: the recorded layout replays as the same bricks.
+            if (type.explosive) return LevelMask.Explosive;
+
+            if (type.stable) return 'S';
+
+            var stages = type.stages;
+            if (stages != null && stages.Length > 0 && stages[0] == null) return 'I';
+
+            if (type.hits >= 4 || type.steadyOnHit) return 'H';
+
+            if (type.material == BrickMaterial.Steel)
+            {
+                switch (type.color)
+                {
+                    case BrickColor.Red: return 'r';
+                    case BrickColor.Gold: return 'y';
+                    case BrickColor.Green: return 'g';
+                    case BrickColor.Blue: return 'b';
+                    case BrickColor.Purple: return 'p';
+                }
+            }
+
+            if (type.number >= 1 && type.number <= 5) return (char)('0' + type.number);
             if (type.hits >= 3) return '@';
             if (type.material == BrickMaterial.Steel) return '#';
-            if (type.number >= 1 && type.number <= 5) return (char)('0' + type.number);
-            return '3';
+            return '1';
         }
 
         /// <summary>Scale that makes the sprite match the cell exactly.</summary>

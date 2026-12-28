@@ -1,0 +1,13 @@
+; Pool 1, level 12: Diamond. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 155: three stars for finishing inside this many seconds.
+; difficulty 1
+....11....
+...1221...
+..122221..
+.12222221.
+1222222221
+.12222221.
+..122221..
+...1221...
+....11....

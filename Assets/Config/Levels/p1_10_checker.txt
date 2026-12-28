@@ -1,0 +1,14 @@
+; Pool 1, level 10: Checker. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 148: three stars for finishing inside this many seconds.
+; difficulty 1
+1.1.1.1.1.
+.1.1.1.1.1
+1.1.1.1.1.
+.1.1.1.1.1
+1.1.1.1.1.
+.1.1.1.1.1
+1.1.1.1.1.
+.1.1.1.1.1
+1.1.1.1.1.
+.1.1.1.1.1

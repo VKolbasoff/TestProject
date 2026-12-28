@@ -1,0 +1,15 @@
+; Pool 4, level 17: frame_diag.
+; par 418: three stars for finishing inside this many seconds.
+; difficulty 7
+yyyyyyyyyy
+yH222222Hy
+y3H3333H3y
+y44H44H44y
+y555HH555y
+y111HH111y
+y22H22H22y
+y3H3333H3y
+yH444444Hy
+yyyyyyyyyy
+1111111111
+2222222222

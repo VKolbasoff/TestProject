@@ -17,7 +17,11 @@ namespace AstraBricks
         /// <summary>How many points were added last time — for the HUD and effects.</summary>
         public int LastDelta { get; private set; }
 
-        /// <summary>Award points. The score multiplier from active pickups is applied here.</summary>
+        /// <summary>
+        /// Award points. Negative points take points off (a debuff pickup): the level score never drops
+        /// below zero, a penalty takes only what the level has earned so far. The score multiplier from
+        /// active pickups is applied here, to gains and penalties alike.
+        /// </summary>
         public void Add(int points)
         {
             Apply(points, true);
@@ -40,6 +44,14 @@ namespace AstraBricks
             {
                 var modifiers = ModifierService.Current;
                 if (modifiers != null) points = Mathf.RoundToInt(points * modifiers.ScoreMultiplier);
+            }
+
+            // The level score never goes below zero: a penalty takes only what the level has earned so far.
+            if (points < 0)
+            {
+                int taken = Mathf.Min(-points, Mathf.Max(0, levelScore));
+                if (taken <= 0) return;
+                points = -taken;
             }
 
             levelScore += points;

@@ -1,0 +1,18 @@
+; Pool 3, level 6: wave_steel.
+; par 243: three stars for finishing inside this many seconds.
+; difficulty 4
+y111111111
+y222222222
+.y3333333.
+..y44444..
+...y555...
+..y11111..
+.y2222222.
+y333333333
+y444444444
+y555555555
+.y1111111.
+..y22222..
+...y333...
+..y44444..
+.y5555555.

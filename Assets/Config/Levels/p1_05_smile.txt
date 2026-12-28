@@ -1,0 +1,14 @@
+; Pool 1, level 5: Smile. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 133: three stars for finishing inside this many seconds.
+; difficulty 1
+..111111..
+.1......1.
+1..1..1..1
+1..1..1..1
+1........1
+1.1....1.1
+1..1111..1
+1.1....1.1
+.1......1.
+..111111..

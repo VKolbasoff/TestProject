@@ -1,0 +1,19 @@
+; Pool 2, level 12: rings.
+; par 300: three stars for finishing inside this many seconds.
+; difficulty 5
+; no explosive blocks outside block 4: the two former 'X' cells are glass '5'
+y11111111y
+1222222221
+1233333321
+1234444321
+1234554321
+1234554321
+1234554321
+1234554321
+1234554321
+1234554321
+1234554321
+1234444321
+1233333321
+1222222221
+y11111111y

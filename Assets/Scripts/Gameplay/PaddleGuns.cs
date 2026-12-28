@@ -51,10 +51,10 @@ namespace AstraBricks
 
         void OnDisable()
         {
-            if (Application.isPlaying) ClearBullets();
-            lastLevel = -1;
-            fireTimer = 0f;
-            spawnElapsed = 0f;
+            // The finish takes the bullets away with the paddle. Hiding the paddle for the settings
+            // pause keeps the guns and the volley timer as they are: the pulse simply continues when the
+            // screen closes instead of replaying the spawn animation and the first volley all over again.
+            if (Application.isPlaying && balls != null && balls.LevelCleared) ClearBullets();
         }
 
         /// <summary>Finds the gun sprites or builds them once as children of the paddle. Works in the editor too.</summary>
@@ -346,6 +346,14 @@ namespace AstraBricks
 
                 float from = bullet.y;
                 float to = from + step;
+
+                // Falling blocks are outside the grid: a bullet kills the first one it crosses in one hit.
+                if (FallingBlock.HitByBullet(bullet.x, from, to))
+                {
+                    if (bullets.Count == 0) return;
+                    if (i < bullets.Count && bullets[i] == bullet) DestroyBullet(i);
+                    continue;
+                }
 
                 if (TryHitBrick(bullet.x, from, to))
                 {

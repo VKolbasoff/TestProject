@@ -1,0 +1,9 @@
+; Pool 1, level 11: Arch. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 152: three stars for finishing inside this many seconds.
+; difficulty 1
+5555555555
+5444444445
+5444444445
+544....445
+54......45

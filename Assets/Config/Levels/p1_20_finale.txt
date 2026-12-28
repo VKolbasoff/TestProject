@@ -1,0 +1,19 @@
+; Pool 1, level 20: Finale. Easy pool.
+; Symbols: 1-5 glass, y steel, I invisible, '.' empty.
+; par 180: three stars for finishing inside this many seconds.
+; difficulty 2
+pppppppppp
+5bbbbbbbb5
+54gggggg45
+543yyyy345
+543yyyy345
+5432222345
+5432222345
+5432222345
+543rrrr345
+5431111345
+5431111345
+5431111345
+5431111345
+5431111345
+5bbbbbbbb5

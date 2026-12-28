@@ -1,0 +1,18 @@
+; Pool 1, level 9: mushroom.
+; par 259: three stars for finishing inside this many seconds.
+; difficulty 5
+...1111...
+..111111..
+.111HH111.
+1111HH1111
+1111111111
+.11111111.
+..1H11H1..
+....HH....
+....HH....
+....HH....
+....HH....
+1111111111
+5555555555
+4444444444
+3333333333

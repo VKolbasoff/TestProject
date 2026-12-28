@@ -55,12 +55,12 @@ namespace AstraBricks.Core
                 RandomDeviation = 0.1f,
                 StartAngleSpread = 5f,
 
-                PaddleWidth = 25f,
+                PaddleWidth = 30f,
                 PaddleHeight = 5f,
                 PaddleHeightAboveBottom = 12f,
                 PaddleBoundAngle = 65f,
-                PaddleFollowTime = 0.03f,
-                PaddleMaxCatchUpSpeed = 400f,
+                PaddleFollowTime = 0.02f,
+                PaddleMaxCatchUpSpeed = 500f,
                 FixedPaddleAngle = 0f,
 
                 BrickHeight = 5f,

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace AstraBricks
 {
     /// <summary>
-    /// Lives in the top right corner: one paddle icon, a multiplication sign and the number of lives left.
+    /// Lives in the top right corner, left of the gear button: one paddle icon, a multiplication sign and the number of lives left.
     /// The row is right aligned from the corner, so the number always ends at the same place no matter how
     /// many digits it has. The scene may still hold one icon per life: only the first is used and the rest
     /// are switched off, so the old row disappears without touching the scene.
@@ -145,7 +145,9 @@ namespace AstraBricks
             if (text == null) return;
 
             // The sign needs a font that carries the glyph; the score font is digits only.
-            var font = text == createdSign ? SignFont() : RowFont();
+            // Checked by the field as well: a sign assigned in the inspector is not createdSign.
+            bool isSign = text == sign || text == createdSign;
+            var font = isSign ? SignFont() : RowFont();
             HudTextStyle.Apply(text, Cfg.score.style, font, fontSize);
         }
 

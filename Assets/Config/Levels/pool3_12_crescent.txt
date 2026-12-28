@@ -1,0 +1,18 @@
+; Pool 3, level 12: crescent.
+; par 300: three stars for finishing inside this many seconds.
+; difficulty 7
+...HHHH...
+..HHHHHH..
+.HHH..HH..
+.HH....H..
+.HH.......
+.HH....H..
+.HHH..HH..
+..HHHHHH..
+...HHHH...
+1111111111
+5555555555
+4444444444
+3333333333
+2222222222
+1111111111
