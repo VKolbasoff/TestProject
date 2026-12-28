@@ -27263,6 +27263,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1350164456}
     m_Modifications:
+    - target: {fileID: 147452403872732133, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1315282096535000400, guid: e86ecff116e88c1418314b0468c53146, type: 3}
       propertyPath: m_Name
       value: Block_04
@@ -27310,6 +27314,54 @@ PrefabInstance:
     - target: {fileID: 4052972851278904360, guid: e86ecff116e88c1418314b0468c53146, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6158598223680614454, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: growDuration
+      value: 60
+      objectReference: {fileID: 0}
+    - target: {fileID: 8120848698802322069, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: RotationModule.curve.scalar
+      value: -0.5235988
+      objectReference: {fileID: 0}
+    - target: {fileID: 8120848698802322069, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: RotationModule.x.minMaxState
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8120848698802322069, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: RotationModule.y.minMaxState
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8120848698802322069, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8120848698802322069, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: RotationModule.curve.minScalar
+      value: -1.0471976
+      objectReference: {fileID: 0}
+    - target: {fileID: 8120848698802322069, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: InitialModule.startSpeed.scalar
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8120848698802322069, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: EmissionModule.rateOverTime.scalar
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8120848698802322069, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: EmissionModule.rateOverTime.minScalar
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8120848698802322069, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: EmissionModule.rateOverTime.minMaxState
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 9060890761460238654, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: speed.x
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 9060890761460238654, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: spinSpeed
+      value: 0.5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
