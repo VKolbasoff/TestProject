@@ -27267,6 +27267,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Block_04
       objectReference: {fileID: 0}
+    - target: {fileID: 2737639098113968482, guid: e86ecff116e88c1418314b0468c53146, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 61aa0180a32a2174e9dddec804c7a226, type: 2}
     - target: {fileID: 4052972851278904360, guid: e86ecff116e88c1418314b0468c53146, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

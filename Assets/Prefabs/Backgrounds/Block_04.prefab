@@ -4895,7 +4895,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 61aa0180a32a2174e9dddec804c7a226, type: 2}
+  - {fileID: 0}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4945,7 +4945,7 @@ MonoBehaviour:
   material: {fileID: 2100000, guid: 61aa0180a32a2174e9dddec804c7a226, type: 2}
   config: {fileID: 0}
   slot: 0
-  scrollSpeed: {x: 0.1, y: -0.3}
+  scrollSpeed: {x: 0.1, y: -0.4}
   tileScale: 2
   overscanTiles: 1
   fillView: 1
@@ -10091,5 +10091,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.AsteroidDrift
   targetCamera: {fileID: 0}
   speed: {x: 10, y: 0}
-  spinSpeed: 0
+  spinSpeed: 50
   wrap: 1
