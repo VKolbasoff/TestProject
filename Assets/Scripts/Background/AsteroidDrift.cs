@@ -20,7 +20,7 @@ namespace AstraBricks
         [Tooltip("Drift speed in world units per second (x right, y up). Block 1 planets drift sideways at about 0.3.")]
         public Vector2 speed = new Vector2(0.3f, 0f);
 
-        [Tooltip("Spin around Z in degrees per second. Positive = counterclockwise, negative = clockwise. 0 = no spin.")]
+        [Tooltip("Spin around Z in degrees per second. Positive = counterclockwise, negative = clockwise. 0 = no spin. Ignored when the same object has SpinAndGrow: that component owns the spin of the group.")]
         public float spinSpeed = -6f;
 
         [Tooltip("Bring the object back from the opposite side once it has left the view.")]
@@ -29,7 +29,11 @@ namespace AstraBricks
         Camera cachedCamera;
         Vector3 basePosition;
         Quaternion baseRotation;
+        SpinAndGrow groupSpin;
         bool cached;
+
+        /// <summary>Spin is skipped when SpinAndGrow drives this object (the black hole group): one owner per transform.</summary>
+        float OwnSpin => groupSpin != null ? 0f : spinSpeed;
 
         Camera ViewCamera
         {
@@ -61,6 +65,7 @@ namespace AstraBricks
             if (cached) return;
             basePosition = transform.position;
             baseRotation = transform.rotation;
+            groupSpin = GetComponent<SpinAndGrow>();
             cached = true;
         }
 
@@ -78,8 +83,8 @@ namespace AstraBricks
             // Half size of everything drawn here and below, measured before this frame's move.
             Vector2 extents = wrap ? LocalExtents() : Vector2.zero;
 
-            if (spinSpeed != 0f)
-                transform.rotation = Quaternion.AngleAxis(spinSpeed * now, Vector3.forward) * baseRotation;
+            if (OwnSpin != 0f)
+                transform.rotation = Quaternion.AngleAxis(OwnSpin * now, Vector3.forward) * baseRotation;
 
             if (wrap) p = Wrap(p, extents);
             transform.position = p;

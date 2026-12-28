@@ -17,7 +17,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5830537960419586271
 Transform:
   m_ObjectHideFlags: 0
@@ -5015,7 +5015,6 @@ GameObject:
   - component: {fileID: 8076753436460304523}
   - component: {fileID: 577745526402780377}
   - component: {fileID: 340564491255973909}
-  - component: {fileID: 1785529394376279939}
   m_Layer: 0
   m_Name: Sphere
   m_TagString: Untagged
@@ -5095,27 +5094,6 @@ MeshRenderer:
   m_SortingOrder: -10
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!135 &1785529394376279939
-SphereCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1419941123099289918}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Radius: 0.5
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1539097365181821865
 GameObject:
   m_ObjectHideFlags: 0
@@ -5225,7 +5203,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2437102037206672143
 Transform:
   m_ObjectHideFlags: 0
@@ -10093,7 +10071,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ff40cbb454167d4099468009bb752af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.SpinAndGrow
-  spinSpeed: 2
+  spinSpeed: 0
   growMode: 1
   startScale: 1
   endScale: 1.2
@@ -10112,6 +10090,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstraBricks.AsteroidDrift
   targetCamera: {fileID: 0}
-  speed: {x: 0.5, y: 0}
+  speed: {x: 10, y: 0}
   spinSpeed: 0
   wrap: 1

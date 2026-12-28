@@ -23,7 +23,7 @@ namespace AstraBricks
             Once = 2
         }
 
-        [Tooltip("Spin around the view axis (world Z) in degrees per second. Positive = counterclockwise, negative = clockwise, 0 = no spin.")]
+        [Tooltip("Spin around the view axis (world Z) in degrees per second. Positive = counterclockwise, negative = clockwise, 0 = no spin. On a group (the black hole) this spins everything inside it.")]
         public float spinSpeed = 3f;
 
         [Tooltip("How the grow animation repeats.")]
